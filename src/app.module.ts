@@ -1,0 +1,42 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AppController } from './app.controller.js';
+import { AppService } from './app.service.js';
+import { SetoresModule } from './setores/setores.module.js';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const port = Number(config.get<string>('DB_PORT', '3306'));
+        if (!Number.isInteger(port) || port < 1 || port > 65535) {
+          throw new Error('DB_PORT deve ser uma porta válida entre 1 e 65535.');
+        }
+
+        return {
+          type: 'mysql' as const,
+          host: config.get<string>('DB_HOST', '127.0.0.1'),
+          port,
+          username: config.getOrThrow<string>('DB_USERNAME'),
+          password: config.getOrThrow<string>('DB_PASSWORD'),
+          database: config.get<string>('DB_DATABASE', 'pontoxtra'),
+          autoLoadEntities: true,
+          synchronize: false,
+          migrationsRun: false,
+          dropSchema: false,
+          retryAttempts: 1,
+          connectTimeout: 10000,
+          supportBigNumbers: true,
+          bigNumberStrings: true,
+        };
+      },
+    }),
+    SetoresModule,
+  ],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}
