@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { SetoresModule } from './setores/setores.module.js';
+import { FuncoesModule } from './funcoes/funcoes.module.js';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { SetoresModule } from './setores/setores.module.js';
       },
     }),
     SetoresModule,
+    FuncoesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
