@@ -48,6 +48,54 @@ Os testes automatizados usam um repository simulado e não gravam no MySQL.
 - `setores.service.ts`: consulta e grava usando o repository TypeORM, tratando conflitos.
 - `setores.module.ts`: registra controller, service e repository.
 
-Próximas etapas: autenticação e autorização do RH; módulos de funções e prestadores;
-criação de jornadas usando somente cadastros ativos. Não implementamos as transições
-de jornada ou cálculos financeiros neste módulo.
+### Como uma requisição percorre o módulo
+
+Em `POST /setores`, o controller recebe o corpo JSON. Antes de chamar `criar`,
+o Nest executa `SetorBodyPipe`, que verifica os campos e remove espaços externos
+do nome. O controller entrega o DTO validado ao service. O service monta a entidade
+com `ativo=true` e usa o repository para gravar no MySQL. O resultado volta como
+JSON com status 201. Se o nome violar a restrição de unicidade do banco, o service
+lança uma exceção que o Nest transforma em resposta 409.
+
+O DTO descreve a entrada, a entidade descreve o registro persistido e o repository
+executa as operações de banco. As interfaces TypeScript não validam requisições
+em tempo de execução: essa tarefa pertence aos pipes. Se outro módulo chamar o
+service diretamente, os pipes do controller não serão executados.
+
+Na edição, apenas os campos enviados são atualizados. Na desativação, o mesmo
+fluxo recebe `{ ativo: false }`. Não existe rota `DELETE`; os registros permanecem
+disponíveis para consulta e podem ser reativados com `PATCH`.
+
+## Roteiro de testes básicos da API
+
+Com a API e o MySQL locais em execução, use um nome de setor ainda não cadastrado.
+Guarde o `id` retornado no cadastro como texto e reutilize-o nas chamadas seguintes.
+O roteiro pode ser executado em um cliente HTTP, como o Bruno, ou no PowerShell.
+
+| Ação | Requisição | Resultado esperado |
+| --- | --- | --- |
+| Criar | `POST /setores` com `{"nome":"Setor de teste"}` | 201; ID em string e `ativo: true` |
+| Consultar | `GET /setores/:id` | 200; dados do setor criado |
+| Editar | `PATCH /setores/:id` com `{"nome":"Setor de teste editado"}` | 200; novo nome, mantendo ativo |
+| Desativar | `PATCH /setores/:id/desativar` | 200; `ativo: false` |
+| Filtrar | `GET /setores?ativo=false` | 200; lista contendo o setor desativado |
+| Reativar | `PATCH /setores/:id` com `{"ativo":true}` | 200; `ativo: true` |
+| Repetir nome | `POST /setores` com o nome já utilizado | 409 |
+| Enviar nome vazio | `POST /setores` com `{"nome":" "}` | 400 |
+| Enviar edição vazia | `PATCH /setores/:id` com `{}` | 400 |
+| Enviar boolean como texto | `PATCH /setores/:id` com `{"ativo":"false"}` | 400 |
+| Enviar ID inválido | `GET /setores/abc` | 400 |
+| Consultar ID ausente | `GET /setores/:id` com ID válido confirmado como inexistente | 404 |
+
+Esses testes manuais persistem dados. Ao terminar, o setor de teste pode ser
+desativado. Para executar somente os testes automatizados de setores, sem acessar
+o MySQL, use `npm test -- src/setores/setores.controller.spec.ts`. Esses testes
+simulam o repository e não confirmam a integração com o banco real.
+
+## Continuação prevista
+
+A prioridade atual é documentar setores, implementar as APIs dos demais módulos
+e realizar testes básicos, sem desenvolver o frontend nesta etapa. Autenticação
+e permissões ficam para uma etapa posterior no backend, antes de disponibilizar
+a API a usuários. As transições de jornada e os cálculos financeiros serão
+implementados no módulo de jornadas.
