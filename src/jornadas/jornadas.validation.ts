@@ -107,3 +107,11 @@ export class JornadaIdPipe implements PipeTransform<string, string> {
     return validarId(value);
   }
 }
+
+/** Eventos usam somente o relógio do servidor; nenhum campo do cliente é aceito. */
+export class EventoBodyPipe implements PipeTransform {
+  transform(value: unknown): void {
+    if (value === undefined) return;
+    objeto(value, []);
+  }
+}

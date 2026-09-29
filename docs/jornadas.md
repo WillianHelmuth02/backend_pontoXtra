@@ -1,7 +1,7 @@
-# Jornadas: criação e consulta
+# Jornadas: criação, consulta, eventos e cálculo
 
-Implementa a criação do RF05 e consultas com filtros, sem eventos, cálculos,
-conferência, autorização ou pagamento nesta etapa. Usa as tabelas existentes
+Implementa criação, consultas, eventos operacionais e cálculo (RF05 a RF07).
+Conferência, autorização e pagamento permanecem pendentes. Usa as tabelas existentes
 `jornadas` e `historico_jornada`, sem modificar o SQL nem sincronizar schema.
 
 ## Rotas e permissões
@@ -17,6 +17,8 @@ Todas as rotas exigem token Bearer. Veja [autenticação](autenticacao.md).
 
 Administrador pode consultar, mas não criar. Consultas não se restringem ao autor.
 Não há PATCH/DELETE genérico, nem rotas de gravação do histórico pelo cliente.
+Somente Operacional registra entrada, início/fim de intervalo e saída pelas
+[rotas de eventos](jornadas-eventos.md). RH pode criar e consultar, mas não registrar eventos.
 
 ## Cadastro
 
@@ -87,7 +89,8 @@ vinculados foram inativados posteriormente. Não recalcula valores nem busca
 o preço atual da função. Retorna IDs dos vínculos, sem expandir os cadastros.
 
 O histórico é ordenado por data e ID crescentes. Jornada inexistente retorna 404;
-jornada existente sem histórico retorna `[]`. Nesta etapa só a criação gera evento.
+jornada existente sem histórico retorna `[]`. Criação e cada evento operacional
+geram histórico. Eventos guardam valores anteriores e novos das marcações e do cálculo.
 
 ## Respostas de erro
 
@@ -106,8 +109,10 @@ jornada existente sem histórico retorna `[]`. Nesta etapa só a criação gera 
 - `jornadas.controller.ts`: rotas, permissões e identidade do autor pelo token.
 - `jornadas.service.ts`: transação, regras, histórico e consultas.
 - `jornadas.module.ts`: registros na conexão existente.
+- `jornadas.eventos.ts`: validação da sequência e alterações de cada evento.
+- `jornadas.calculo.ts`: cálculo isolado de banco e relógio, em minutos e centavos.
 
-Teste automatizado: `npm.cmd test -- src/jornadas/jornadas.controller.spec.ts`.
+Testes automatizados: `npm.cmd test -- src/jornadas`.
 Usa HTTP, guard, pipes e service reais com sessão e persistência simuladas.
 Verifica o uso do manager transacional e locks, além da propagação de falhas,
 mas não comprova concorrência nem rollback no MySQL real.
@@ -123,7 +128,8 @@ Invoke-RestMethod -Uri "http://localhost:3000/jornadas/$($jornada.id)/historico"
 Invoke-RestMethod -Uri 'http://localhost:3000/jornadas?status=EM_ANDAMENTO' -Headers $headers
 ```
 
-Essas chamadas criam dados. Repetir a criação para o mesmo prestador deve retornar 409. **Ainda não há rota para encerrar ou cancelar uma jornada**; a etapa seguinte
-implementará os eventos e a saída. Use dados de teste considerando esse limite.
+Essas chamadas criam dados. Repetir a criação para o mesmo prestador retorna 409
+enquanto houver jornada EM_ANDAMENTO. Agora é possível registrar eventos e encerrar
+pela saída; veja [eventos e cálculo](jornadas-eventos.md). Não há cancelamento nesta etapa.
 Para verificar concorrência no MySQL, duas criações simultâneas do mesmo prestador
 devem produzir uma criação e um conflito, com apenas um histórico de criação.

@@ -4,6 +4,7 @@ import {
   Get,
   Inject,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -13,6 +14,7 @@ import type { RequestAutenticada } from '../auth/acesso.js';
 import { JornadasService } from './jornadas.service.js';
 import {
   JornadaBodyPipe,
+  EventoBodyPipe,
   JornadaIdPipe,
   JornadasQueryPipe,
 } from './jornadas.validation.js';
@@ -21,7 +23,7 @@ import type {
   CriarJornadaDto,
 } from './jornadas.validation.js';
 
-/** Nesta etapa há somente criação e leitura; eventos/status não são editáveis. */
+/** Eventos têm ações próprias; horários e status não podem ser editados livremente. */
 @Controller('jornadas')
 export class JornadasController {
   constructor(
@@ -34,6 +36,46 @@ export class JornadasController {
     @Req() req: RequestAutenticada,
   ) {
     return this.jornadas.criar(dto, req.usuario.id);
+  }
+  @Patch(':id/entrada')
+  @Perfis('OPERACIONAL')
+  entrada(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new EventoBodyPipe()) _body: void,
+  ) {
+    return this.jornadas.registrarEvento(id, 'ENTRADA', req.usuario.id);
+  }
+  @Patch(':id/inicio-intervalo')
+  @Perfis('OPERACIONAL')
+  inicioIntervalo(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new EventoBodyPipe()) _body: void,
+  ) {
+    return this.jornadas.registrarEvento(
+      id,
+      'INICIO_INTERVALO',
+      req.usuario.id,
+    );
+  }
+  @Patch(':id/fim-intervalo')
+  @Perfis('OPERACIONAL')
+  fimIntervalo(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new EventoBodyPipe()) _body: void,
+  ) {
+    return this.jornadas.registrarEvento(id, 'FIM_INTERVALO', req.usuario.id);
+  }
+  @Patch(':id/saida')
+  @Perfis('OPERACIONAL')
+  saida(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new EventoBodyPipe()) _body: void,
+  ) {
+    return this.jornadas.registrarEvento(id, 'SAIDA', req.usuario.id);
   }
   /** Todos os perfis autenticados consultam; filtros usam data de referência da jornada. */
   @Get()

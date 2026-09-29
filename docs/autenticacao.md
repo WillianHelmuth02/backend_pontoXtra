@@ -17,7 +17,8 @@ A gestão de contas foi atribuída ao Administrador como decisão desta implemen
 Não há herança automática de permissões: Administrador não substitui RH na
 manutenção de cadastros, preservando a separação de responsabilidades da RN02.
 Jornadas: Operacional e RH podem criar; os três perfis podem consultar jornadas
-e seus históricos. Veja [criação e consulta de jornadas](jornadas.md).
+e seus históricos. Apenas Operacional registra entrada, início/fim de intervalo
+e saída. Veja [jornadas](jornadas.md) e [eventos e cálculo](jornadas-eventos.md).
 
 O guard global exige autenticação em todas as rotas, exceto `GET /` e
 `POST /auth/login`, explicitamente públicas. `@Perfis(...)` restringe uma operação;

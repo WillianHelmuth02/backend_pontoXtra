@@ -13,6 +13,8 @@ import { Prestador } from '../prestadores/prestador.entity.js';
 import { Funcao } from '../funcoes/funcao.entity.js';
 import { Setor } from '../setores/setor.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
+import { aplicarEvento, snapshotEventos } from './jornadas.eventos.js';
+import type { EventoJornada } from './jornadas.eventos.js';
 import type {
   ConsultarJornadasDto,
   CriarJornadaDto,
@@ -111,6 +113,52 @@ export class JornadasService {
     });
   }
 
+  /**
+   * RN07–RN12/RN18: bloqueia a jornada até gravar evento, cálculo e histórico.
+   * Uma repetição após o commit recebe 409, sem nova marcação ou novo histórico.
+   */
+  registrarEvento(id: string, evento: EventoJornada, autorId: string) {
+    return this.banco.transaction(async (manager) => {
+      const autor = await manager.findOne(Usuario, {
+        where: { id: autorId },
+        lock: { mode: 'pessimistic_read' },
+      });
+      if (!autor?.ativo || autor.perfil !== 'OPERACIONAL') {
+        throw new ForbiddenException(
+          'Somente o perfil Operacional pode registrar eventos.',
+        );
+      }
+      const jornada = await manager.findOne(Jornada, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!jornada) throw new NotFoundException('Jornada não encontrada.');
+
+      // Capturado após adquirir o lock; CURRENT_TIMESTAMP tem precisão de segundos,
+      // igual às colunas DATETIME existentes. O driver usa o fuso da conexão atual.
+      const rows: { agora: Date }[] = await manager.query(
+        'SELECT CURRENT_TIMESTAMP AS agora',
+      );
+      const alteracoes = aplicarEvento(jornada, evento, rows[0]?.agora);
+      const anteriores = snapshotEventos(jornada);
+      const repo = manager.getRepository(Jornada);
+      await repo.update(id, alteracoes);
+      const atualizada = await repo.findOneByOrFail({ id });
+      const historico = manager.getRepository(HistoricoJornada);
+      await historico.save(
+        historico.create({
+          jornada_id: id,
+          usuario_id: autorId,
+          acao: evento,
+          descricao: `Evento ${evento} registrado pelo sistema.`,
+          dados_anteriores: anteriores,
+          dados_novos: snapshotEventos(atualizada),
+        }),
+      );
+      return atualizada;
+    });
+  }
+
   listar(dto: ConsultarJornadasDto) {
     const where: FindOptionsWhere<Jornada> = {};
     if (dto.prestador_id) where.prestador_id = dto.prestador_id;
@@ -133,11 +181,9 @@ export class JornadasService {
 
   async historico(id: string) {
     await this.buscar(id);
-    return this.banco
-      .getRepository(HistoricoJornada)
-      .find({
-        where: { jornada_id: id },
-        order: { criado_em: 'ASC', id: 'ASC' },
-      });
+    return this.banco.getRepository(HistoricoJornada).find({
+      where: { jornada_id: id },
+      order: { criado_em: 'ASC', id: 'ASC' },
+    });
   }
 }

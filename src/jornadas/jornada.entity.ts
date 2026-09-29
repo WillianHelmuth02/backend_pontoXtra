@@ -10,7 +10,7 @@ export const STATUS_JORNADA = [
 ] as const;
 export type StatusJornada = (typeof STATUS_JORNADA)[number];
 
-/** Mapeia a tabela existente; eventos e decisões são somente leitura nesta etapa. */
+/** Mapeia a tabela existente; eventos são alterados somente pelas ações do service. */
 @Entity('jornadas')
 export class Jornada {
   @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
