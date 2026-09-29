@@ -13,6 +13,16 @@ import { Perfis } from '../auth/acesso.js';
 import type { RequestAutenticada } from '../auth/acesso.js';
 import { JornadasService } from './jornadas.service.js';
 import {
+  CorrecaoBodyPipe,
+  RejeicaoBodyPipe,
+  PagamentoBodyPipe,
+} from './jornadas.fluxo.validation.js';
+import type {
+  CorrecaoJornadaDto,
+  RejeicaoDto,
+  PagamentoDto,
+} from './jornadas.fluxo.validation.js';
+import {
   JornadaBodyPipe,
   EventoBodyPipe,
   JornadaIdPipe,
@@ -76,6 +86,71 @@ export class JornadasController {
     @Body(new EventoBodyPipe()) _body: void,
   ) {
     return this.jornadas.registrarEvento(id, 'SAIDA', req.usuario.id);
+  }
+  @Patch(':id/conferir')
+  @Perfis('RH')
+  conferir(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new EventoBodyPipe()) _body: void,
+  ) {
+    return this.jornadas.executarFluxo(
+      id,
+      { acao: 'CONFERENCIA' },
+      req.usuario.id,
+    );
+  }
+  @Patch(':id/autorizar')
+  @Perfis('ADMINISTRADOR')
+  autorizar(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new EventoBodyPipe()) _body: void,
+  ) {
+    return this.jornadas.executarFluxo(
+      id,
+      { acao: 'AUTORIZACAO' },
+      req.usuario.id,
+    );
+  }
+  @Patch(':id/rejeitar')
+  @Perfis('ADMINISTRADOR')
+  rejeitar(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new RejeicaoBodyPipe()) dto: RejeicaoDto,
+  ) {
+    return this.jornadas.executarFluxo(
+      id,
+      { acao: 'REJEICAO', ...dto },
+      req.usuario.id,
+    );
+  }
+  @Patch(':id/corrigir')
+  @Perfis('RH')
+  corrigir(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new CorrecaoBodyPipe()) dto: CorrecaoJornadaDto,
+  ) {
+    return this.jornadas.executarFluxo(
+      id,
+      { acao: 'CORRECAO', dados: dto },
+      req.usuario.id,
+    );
+  }
+  @Patch(':id/pagar')
+  @Perfis('RH')
+  pagar(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new PagamentoBodyPipe()) dto: PagamentoDto,
+  ) {
+    return this.jornadas.executarFluxo(
+      id,
+      { acao: 'PAGAMENTO', ...dto },
+      req.usuario.id,
+    );
   }
   /** Todos os perfis autenticados consultam; filtros usam data de referência da jornada. */
   @Get()

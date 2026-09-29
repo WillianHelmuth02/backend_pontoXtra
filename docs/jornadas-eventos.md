@@ -36,12 +36,13 @@ Também é permitido entrada → saída, sem intervalo.
 - O cálculo aceita jornadas e intervalos atravessando meia-noite.
 - Inativar prestador, função ou setor após criar a jornada não impede concluí-la.
   O autor do evento deve continuar ativo e com perfil Operacional.
-- Não há edição manual de horários ou correção nesta etapa.
+- Operacional não edita horários. O RH pode corrigir jornadas pelos endpoints
+  descritos no [fluxo de conferência e pagamento](jornadas-fluxo.md).
 
 Na saída, o servidor preenche `saida_em`, `minutos_trabalhados`, `valor_calculado`
 e muda o status para **AGUARDANDO_CONFERENCIA**. Novos eventos nessa jornada
 recebem 409. O prestador fica disponível para criar uma nova jornada.
-Conferência, decisão e pagamento serão implementados na próxima etapa.
+Conferência, decisão e pagamento estão descritos no [guia do fluxo](jornadas-fluxo.md).
 
 ## Cálculo
 

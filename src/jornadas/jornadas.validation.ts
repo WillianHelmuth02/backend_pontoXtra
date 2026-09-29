@@ -39,7 +39,7 @@ function validarId(value: unknown): string {
 }
 
 /** Valida calendário e faixa DATE do MySQL sem aceitar normalização de datas inválidas. */
-function validarData(value: unknown): string {
+export function validarData(value: unknown): string {
   if (typeof value !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value))
     throw new BadRequestException(
       'Data deve estar no formato YYYY-MM-DD, entre 1000 e 9999.',

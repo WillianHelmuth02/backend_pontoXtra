@@ -19,6 +19,8 @@ manutenção de cadastros, preservando a separação de responsabilidades da RN0
 Jornadas: Operacional e RH podem criar; os três perfis podem consultar jornadas
 e seus históricos. Apenas Operacional registra entrada, início/fim de intervalo
 e saída. Veja [jornadas](jornadas.md) e [eventos e cálculo](jornadas-eventos.md).
+RH também confere, corrige e registra pagamentos; Administrador autoriza ou rejeita.
+Veja [fluxo de conferência e pagamento](jornadas-fluxo.md).
 
 O guard global exige autenticação em todas as rotas, exceto `GET /` e
 `POST /auth/login`, explicitamente públicas. `@Perfis(...)` restringe uma operação;

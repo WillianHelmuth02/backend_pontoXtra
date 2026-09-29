@@ -15,6 +15,8 @@ import { Setor } from '../setores/setor.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import { aplicarEvento, snapshotEventos } from './jornadas.eventos.js';
 import type { EventoJornada } from './jornadas.eventos.js';
+import { aplicarFluxo, snapshotFluxo } from './jornadas.fluxo.js';
+import type { ComandoFluxo } from './jornadas.fluxo.js';
 import type {
   ConsultarJornadasDto,
   CriarJornadaDto,
@@ -153,6 +155,53 @@ export class JornadasService {
           descricao: `Evento ${evento} registrado pelo sistema.`,
           dados_anteriores: anteriores,
           dados_novos: snapshotEventos(atualizada),
+        }),
+      );
+      return atualizada;
+    });
+  }
+
+  /** Decisão, correção e pagamento são serializados pelo mesmo lock dos eventos. */
+  executarFluxo(id: string, comando: ComandoFluxo, autorId: string) {
+    return this.banco.transaction(async (manager) => {
+      const perfil = ['AUTORIZACAO', 'REJEICAO'].includes(comando.acao)
+        ? 'ADMINISTRADOR'
+        : 'RH';
+      const autor = await manager.findOne(Usuario, {
+        where: { id: autorId },
+        lock: { mode: 'pessimistic_read' },
+      });
+      if (!autor?.ativo || autor.perfil !== perfil)
+        throw new ForbiddenException(
+          'Usuário sem permissão para esta operação.',
+        );
+      const jornada = await manager.findOne(Jornada, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!jornada) throw new NotFoundException('Jornada não encontrada.');
+      const rows: { agora: Date }[] = await manager.query(
+        'SELECT CURRENT_TIMESTAMP AS agora',
+      );
+      const alteracoes = aplicarFluxo(
+        jornada,
+        comando,
+        autorId,
+        rows[0]?.agora,
+      );
+      const anteriores = snapshotFluxo(jornada);
+      const repo = manager.getRepository(Jornada);
+      await repo.update(id, alteracoes);
+      const atualizada = await repo.findOneByOrFail({ id });
+      const historico = manager.getRepository(HistoricoJornada);
+      await historico.save(
+        historico.create({
+          jornada_id: id,
+          usuario_id: autorId,
+          acao: comando.acao,
+          descricao: `Operação ${comando.acao} registrada.`,
+          dados_anteriores: anteriores,
+          dados_novos: snapshotFluxo(atualizada),
         }),
       );
       return atualizada;
