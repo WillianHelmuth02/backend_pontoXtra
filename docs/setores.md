@@ -5,9 +5,8 @@ Não cria nem altera tabelas: `synchronize`, `migrationsRun` e `dropSchema` perm
 
 ## Limite desta etapa
 
-Ainda não existe autenticação no projeto. As rotas estão abertas para desenvolvimento local.
-A autorização exclusiva do RH (RN01/RN02 e RNF05) está pendente e deve ser implementada
-antes de disponibilizar a API a usuários. Não enviar perfil por header como substituto de autenticação.
+Todas as rotas exigem token Bearer. Consultas permitem qualquer perfil autenticado;
+cadastro, edição e desativação exigem RH. Veja [login e permissões](autenticacao.md).
 
 ## Rotas
 
@@ -31,10 +30,12 @@ Retornos: 201 no cadastro, 200 nas consultas/edições, 400 para entrada inváli
 
 Execute `npm run start:dev` na pasta `back`. Em outro terminal:
 
+Obtenha um token de RH pelo [guia de login](autenticacao.md) e mantenha a variável `$headers` daquele exemplo.
+
 ```powershell
-$setor = Invoke-RestMethod -Method Post -Uri http://localhost:3000/setores -ContentType 'application/json' -Body '{"nome":"Cozinha"}'
-Invoke-RestMethod -Uri http://localhost:3000/setores
-Invoke-RestMethod -Method Patch -Uri "http://localhost:3000/setores/$($setor.id)/desativar"
+$setor = Invoke-RestMethod -Headers $headers -Method Post -Uri http://localhost:3000/setores -ContentType 'application/json' -Body '{"nome":"Cozinha"}'
+Invoke-RestMethod -Headers $headers -Uri http://localhost:3000/setores
+Invoke-RestMethod -Headers $headers -Method Patch -Uri "http://localhost:3000/setores/$($setor.id)/desativar"
 ```
 
 Esses exemplos gravam no banco local. Se Cozinha já existir, use outro nome.
@@ -72,20 +73,20 @@ Com a API e o MySQL locais em execução, use um nome de setor ainda não cadast
 Guarde o `id` retornado no cadastro como texto e reutilize-o nas chamadas seguintes.
 O roteiro pode ser executado em um cliente HTTP, como o Bruno, ou no PowerShell.
 
-| Ação | Requisição | Resultado esperado |
-| --- | --- | --- |
-| Criar | `POST /setores` com `{"nome":"Setor de teste"}` | 201; ID em string e `ativo: true` |
-| Consultar | `GET /setores/:id` | 200; dados do setor criado |
-| Editar | `PATCH /setores/:id` com `{"nome":"Setor de teste editado"}` | 200; novo nome, mantendo ativo |
-| Desativar | `PATCH /setores/:id/desativar` | 200; `ativo: false` |
-| Filtrar | `GET /setores?ativo=false` | 200; lista contendo o setor desativado |
-| Reativar | `PATCH /setores/:id` com `{"ativo":true}` | 200; `ativo: true` |
-| Repetir nome | `POST /setores` com o nome já utilizado | 409 |
-| Enviar nome vazio | `POST /setores` com `{"nome":" "}` | 400 |
-| Enviar edição vazia | `PATCH /setores/:id` com `{}` | 400 |
-| Enviar boolean como texto | `PATCH /setores/:id` com `{"ativo":"false"}` | 400 |
-| Enviar ID inválido | `GET /setores/abc` | 400 |
-| Consultar ID ausente | `GET /setores/:id` com ID válido confirmado como inexistente | 404 |
+| Ação                      | Requisição                                                   | Resultado esperado                     |
+| ------------------------- | ------------------------------------------------------------ | -------------------------------------- |
+| Criar                     | `POST /setores` com `{"nome":"Setor de teste"}`              | 201; ID em string e `ativo: true`      |
+| Consultar                 | `GET /setores/:id`                                           | 200; dados do setor criado             |
+| Editar                    | `PATCH /setores/:id` com `{"nome":"Setor de teste editado"}` | 200; novo nome, mantendo ativo         |
+| Desativar                 | `PATCH /setores/:id/desativar`                               | 200; `ativo: false`                    |
+| Filtrar                   | `GET /setores?ativo=false`                                   | 200; lista contendo o setor desativado |
+| Reativar                  | `PATCH /setores/:id` com `{"ativo":true}`                    | 200; `ativo: true`                     |
+| Repetir nome              | `POST /setores` com o nome já utilizado                      | 409                                    |
+| Enviar nome vazio         | `POST /setores` com `{"nome":" "}`                           | 400                                    |
+| Enviar edição vazia       | `PATCH /setores/:id` com `{}`                                | 400                                    |
+| Enviar boolean como texto | `PATCH /setores/:id` com `{"ativo":"false"}`                 | 400                                    |
+| Enviar ID inválido        | `GET /setores/abc`                                           | 400                                    |
+| Consultar ID ausente      | `GET /setores/:id` com ID válido confirmado como inexistente | 404                                    |
 
 Esses testes manuais persistem dados. Ao terminar, o setor de teste pode ser
 desativado. Para executar somente os testes automatizados de setores, sem acessar
@@ -94,8 +95,5 @@ simulam o repository e não confirmam a integração com o banco real.
 
 ## Continuação prevista
 
-A prioridade atual é documentar setores, implementar as APIs dos demais módulos
-e realizar testes básicos, sem desenvolver o frontend nesta etapa. Autenticação
-e permissões ficam para uma etapa posterior no backend, antes de disponibilizar
-a API a usuários. As transições de jornada e os cálculos financeiros serão
-implementados no módulo de jornadas.
+Autenticação e permissões já foram integradas. As transições de jornada e os
+cálculos financeiros serão implementados no módulo de jornadas.

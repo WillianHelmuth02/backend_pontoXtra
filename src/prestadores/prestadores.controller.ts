@@ -10,6 +10,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { PrestadoresService } from './prestadores.service.js';
+import { Perfis } from '../auth/acesso.js';
 import {
   PrestadorBodyPipe,
   PrestadorIdPipe,
@@ -21,8 +22,7 @@ import type {
 
 /**
  * RF03: cadastro e manutenção de prestadores. Pipes validam a entrada antes
- * de delegar ao service. A autorização exclusiva de RH permanece pendente,
- * assim como nos módulos de setores e funções.
+ * de delegar ao service. Consultas exigem login; manutenção exige perfil RH.
  */
 @Controller('prestadores')
 export class PrestadoresController {
@@ -33,6 +33,7 @@ export class PrestadoresController {
 
   /** POST /prestadores — nome e documento obrigatórios; retorna 201. */
   @Post()
+  @Perfis('RH')
   criar(@Body(new PrestadorBodyPipe()) dto: CriarPrestadorDto) {
     return this.prestadores.criar(dto);
   }
@@ -53,6 +54,7 @@ export class PrestadoresController {
 
   /** PATCH /prestadores/:id — edição parcial; permite reativar com ativo=true. */
   @Patch(':id')
+  @Perfis('RH')
   atualizar(
     @Param('id', PrestadorIdPipe) id: string,
     @Body(new PrestadorBodyPipe(true)) dto: AtualizarPrestadorDto,
@@ -62,6 +64,7 @@ export class PrestadoresController {
 
   /** PATCH /prestadores/:id/desativar — sem corpo e sem exclusão física. */
   @Patch(':id/desativar')
+  @Perfis('RH')
   desativar(@Param('id', PrestadorIdPipe) id: string) {
     return this.prestadores.desativar(id);
   }

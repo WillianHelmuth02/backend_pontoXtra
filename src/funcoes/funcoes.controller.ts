@@ -10,6 +10,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { FuncoesService } from './funcoes.service.js';
+import { Perfis } from '../auth/acesso.js';
 import { FuncaoBodyPipe, FuncaoIdPipe } from './funcoes.validation.js';
 import type {
   AtualizarFuncaoDto,
@@ -19,7 +20,7 @@ import type {
 /**
  * Expõe as rotas HTTP de /funcoes e delega a persistência ao service.
  * Os pipes validam os parâmetros e o corpo antes de executar cada método.
- * RF04/RN02: a autorização de RH ainda está pendente; as rotas estão abertas.
+ * RF04/RN02: consultas exigem login e manutenção exige perfil RH pelo guard global.
  */
 @Controller('funcoes')
 export class FuncoesController {
@@ -29,6 +30,7 @@ export class FuncoesController {
 
   /** POST /funcoes — recebe { nome, valor_hora } e retorna a função criada (201). */
   @Post()
+  @Perfis('RH')
   criar(@Body(new FuncaoBodyPipe()) dto: CriarFuncaoDto) {
     return this.funcoes.criar(dto);
   }
@@ -56,6 +58,7 @@ export class FuncoesController {
    * O modo parcial do pipe permite omitir campos, mas não enviar um objeto vazio.
    */
   @Patch(':id')
+  @Perfis('RH')
   atualizar(
     @Param('id', FuncaoIdPipe) id: string,
     @Body(new FuncaoBodyPipe(true)) dto: AtualizarFuncaoDto,
@@ -65,6 +68,7 @@ export class FuncoesController {
 
   /** PATCH /funcoes/:id/desativar — desativa pelo ID, sem precisar de corpo. */
   @Patch(':id/desativar')
+  @Perfis('RH')
   desativar(@Param('id', FuncaoIdPipe) id: string) {
     return this.funcoes.desativar(id);
   }

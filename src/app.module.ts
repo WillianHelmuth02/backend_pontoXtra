@@ -6,6 +6,7 @@ import { AppService } from './app.service.js';
 import { SetoresModule } from './setores/setores.module.js';
 import { FuncoesModule } from './funcoes/funcoes.module.js';
 import { PrestadoresModule } from './prestadores/prestadores.module.js';
+import { AuthModule } from './auth/auth.module.js';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { PrestadoresModule } from './prestadores/prestadores.module.js';
     SetoresModule,
     FuncoesModule,
     PrestadoresModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

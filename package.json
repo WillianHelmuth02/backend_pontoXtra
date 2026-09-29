@@ -9,6 +9,7 @@
   "scripts": {
     "build": "nest build",
     "db:check": "npm run build && node dist/check-database.js",
+    "admin:criar": "npm run build && node dist/criar-admin.js",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",

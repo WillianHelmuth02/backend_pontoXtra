@@ -2,8 +2,9 @@
 
 Implementa o cadastro do RF03 usando a tabela `prestadores` de
 `../BD/pontoxtra.sql`, seguindo a organização de setores e funções.
-O módulo não cria ou modifica tabelas. A autorização exclusiva de RH permanece
-pendente; as rotas estão abertas para desenvolvimento local nesta etapa.
+O módulo não cria ou modifica tabelas. Todas as rotas exigem token Bearer;
+consultas permitem qualquer perfil autenticado e manutenção exige RH.
+Veja [login e permissões](autenticacao.md).
 
 ## Rotas
 
@@ -108,13 +109,15 @@ desativação e reativação. Isso não substitui um teste de integração com o
 Para testes manuais, configure o banco com a tabela existente e inicie a API
 com `npm run start:dev`. No PowerShell (use `npm.cmd` se scripts .ps1 estiverem bloqueados):
 
+Obtenha um token de RH pelo [guia de login](autenticacao.md) e mantenha a variável `$headers` daquele exemplo.
+
 ```powershell
-$prestador = Invoke-RestMethod -Method Post -Uri http://localhost:3000/prestadores -ContentType 'application/json' -Body '{"nome":"Prestador de teste","documento":"TESTE-PRESTADOR-001"}'
-Invoke-RestMethod -Uri "http://localhost:3000/prestadores/$($prestador.id)"
-Invoke-RestMethod -Method Patch -Uri "http://localhost:3000/prestadores/$($prestador.id)" -ContentType 'application/json' -Body '{"email":"teste@example.com"}'
-Invoke-RestMethod -Method Patch -Uri "http://localhost:3000/prestadores/$($prestador.id)" -ContentType 'application/json' -Body '{"email":null}'
-Invoke-RestMethod -Method Patch -Uri "http://localhost:3000/prestadores/$($prestador.id)/desativar"
-Invoke-RestMethod -Uri 'http://localhost:3000/prestadores?ativo=false'
+$prestador = Invoke-RestMethod -Headers $headers -Method Post -Uri http://localhost:3000/prestadores -ContentType 'application/json' -Body '{"nome":"Prestador de teste","documento":"TESTE-PRESTADOR-001"}'
+Invoke-RestMethod -Headers $headers -Uri "http://localhost:3000/prestadores/$($prestador.id)"
+Invoke-RestMethod -Headers $headers -Method Patch -Uri "http://localhost:3000/prestadores/$($prestador.id)" -ContentType 'application/json' -Body '{"email":"teste@example.com"}'
+Invoke-RestMethod -Headers $headers -Method Patch -Uri "http://localhost:3000/prestadores/$($prestador.id)" -ContentType 'application/json' -Body '{"email":null}'
+Invoke-RestMethod -Headers $headers -Method Patch -Uri "http://localhost:3000/prestadores/$($prestador.id)/desativar"
+Invoke-RestMethod -Headers $headers -Uri 'http://localhost:3000/prestadores?ativo=false'
 ```
 
 Essas chamadas persistem dados. Use um documento novo se o exemplo já existir.

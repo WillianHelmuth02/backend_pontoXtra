@@ -41,8 +41,8 @@ Exemplo de resposta (o ID depende do banco):
 - Campos desconhecidos, valores nulos e edição vazia são rejeitados. `ativo`
   deve ser boolean JSON; a string `"false"` não é aceita no corpo.
 - Alterar o valor padrão da função não modifica os valores históricos de jornadas.
-- Não há exclusão física. A autorização exclusiva de RH ainda está pendente,
-  assim como em setores; as rotas estão abertas para desenvolvimento local.
+- Não há exclusão física. Todas as rotas exigem token Bearer; consultas permitem
+  qualquer perfil autenticado e manutenção exige RH. Veja [login e permissões](autenticacao.md).
 
 Respostas: 201 no cadastro; 200 nas consultas e edições; 400 para entrada inválida;
 404 para ID inexistente; 409 para nome duplicado.
@@ -67,12 +67,14 @@ Exercitam as rotas HTTP com repository simulado, sem gravar no MySQL.
 Para testar a integração manualmente, inicie a API com `npm run start:dev`,
 com o banco configurado e a tabela já criada. No PowerShell:
 
+Obtenha um token de RH pelo [guia de login](autenticacao.md) e mantenha a variável `$headers` daquele exemplo.
+
 ```powershell
-$funcao = Invoke-RestMethod -Method Post -Uri http://localhost:3000/funcoes -ContentType 'application/json' -Body '{"nome":"Funcao de teste","valor_hora":"25.50"}'
-Invoke-RestMethod -Uri "http://localhost:3000/funcoes/$($funcao.id)"
-Invoke-RestMethod -Method Patch -Uri "http://localhost:3000/funcoes/$($funcao.id)" -ContentType 'application/json' -Body '{"valor_hora":"30.00"}'
-Invoke-RestMethod -Method Patch -Uri "http://localhost:3000/funcoes/$($funcao.id)/desativar"
-Invoke-RestMethod -Uri 'http://localhost:3000/funcoes?ativo=false'
+$funcao = Invoke-RestMethod -Headers $headers -Method Post -Uri http://localhost:3000/funcoes -ContentType 'application/json' -Body '{"nome":"Funcao de teste","valor_hora":"25.50"}'
+Invoke-RestMethod -Headers $headers -Uri "http://localhost:3000/funcoes/$($funcao.id)"
+Invoke-RestMethod -Headers $headers -Method Patch -Uri "http://localhost:3000/funcoes/$($funcao.id)" -ContentType 'application/json' -Body '{"valor_hora":"30.00"}'
+Invoke-RestMethod -Headers $headers -Method Patch -Uri "http://localhost:3000/funcoes/$($funcao.id)/desativar"
+Invoke-RestMethod -Headers $headers -Uri 'http://localhost:3000/funcoes?ativo=false'
 ```
 
 Essas chamadas gravam no banco local. Use um nome novo se já existir. Verifique
