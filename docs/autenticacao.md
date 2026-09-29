@@ -16,7 +16,8 @@ SQL. Não há cadastro público, senha padrão, frontend ou alteração automát
 A gestão de contas foi atribuída ao Administrador como decisão desta implementação.
 Não há herança automática de permissões: Administrador não substitui RH na
 manutenção de cadastros, preservando a separação de responsabilidades da RN02.
-As permissões de jornadas serão adicionadas ao implementar esse módulo.
+Jornadas: Operacional e RH podem criar; os três perfis podem consultar jornadas
+e seus históricos. Veja [criação e consulta de jornadas](jornadas.md).
 
 O guard global exige autenticação em todas as rotas, exceto `GET /` e
 `POST /auth/login`, explicitamente públicas. `@Perfis(...)` restringe uma operação;
