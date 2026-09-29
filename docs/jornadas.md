@@ -2,6 +2,7 @@
 
 Implementa criação, consultas, eventos operacionais e cálculo (RF05 a RF07).
 Inclui também [conferência, decisão, correção e pagamento](jornadas-fluxo.md).
+O resumo paginado e as somas por status estão em [relatórios e totais](relatorios.md).
 Usa as tabelas existentes
 `jornadas` e `historico_jornada`, sem modificar o SQL nem sincronizar schema.
 

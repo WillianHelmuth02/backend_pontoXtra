@@ -8,6 +8,7 @@ import { FuncoesModule } from './funcoes/funcoes.module.js';
 import { PrestadoresModule } from './prestadores/prestadores.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JornadasModule } from './jornadas/jornadas.module.js';
+import { RelatoriosModule } from './relatorios/relatorios.module.js';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { JornadasModule } from './jornadas/jornadas.module.js';
     PrestadoresModule,
     AuthModule,
     JornadasModule,
+    RelatoriosModule,
   ],
   controllers: [AppController],
   providers: [AppService],

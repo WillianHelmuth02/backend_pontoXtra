@@ -21,6 +21,8 @@ e seus históricos. Apenas Operacional registra entrada, início/fim de interval
 e saída. Veja [jornadas](jornadas.md) e [eventos e cálculo](jornadas-eventos.md).
 RH também confere, corrige e registra pagamentos; Administrador autoriza ou rejeita.
 Veja [fluxo de conferência e pagamento](jornadas-fluxo.md).
+Os três perfis também podem consultar [relatórios e totais](relatorios.md), seguindo
+as mesmas permissões de leitura das jornadas.
 
 O guard global exige autenticação em todas as rotas, exceto `GET /` e
 `POST /auth/login`, explicitamente públicas. `@Perfis(...)` restringe uma operação;
