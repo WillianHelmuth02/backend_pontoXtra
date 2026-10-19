@@ -100,6 +100,20 @@ export class JornadasController {
       req.usuario.id,
     );
   }
+  /** Exclusão lógica autorizada: somente RH, motivo obrigatório e histórico intacto. */
+  @Patch(':id/cancelar')
+  @Perfis('RH')
+  cancelar(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new RejeicaoBodyPipe()) dto: RejeicaoDto,
+  ) {
+    return this.jornadas.executarFluxo(
+      id,
+      { acao: 'CANCELAMENTO', ...dto },
+      req.usuario.id,
+    );
+  }
   @Patch(':id/autorizar')
   @Perfis('ADMINISTRADOR')
   autorizar(

@@ -122,6 +122,94 @@ describe('Conferência, decisão, correção e pagamento', () => {
     await app.close();
   });
 
+  it('RH cancela sem marcações, preservando autor, motivo e estado anterior no histórico', async () => {
+    Object.assign(linha, {
+      status: 'EM_ANDAMENTO',
+      entrada_em: null,
+      saida_em: null,
+      minutos_trabalhados: null,
+      valor_calculado: null,
+    });
+    await patch('cancelar')
+      .send({ justificativa: '  Cadastro em duplicidade  ' })
+      .expect(200);
+    expect(linha.status).toBe('CANCELADO');
+    expect(historico.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        acao: 'CANCELAMENTO',
+        usuario_id: '7',
+        dados_anteriores: expect.objectContaining({ status: 'EM_ANDAMENTO' }),
+        dados_novos: expect.objectContaining({
+          status: 'CANCELADO',
+          justificativa_cancelamento: 'Cadastro em duplicidade',
+        }),
+      }),
+    );
+    expect(manager.findOne).toHaveBeenCalledWith(
+      Jornada,
+      expect.objectContaining({ lock: { mode: 'pessimistic_write' } }),
+    );
+    await patch('cancelar').send({ justificativa: 'Repetir' }).expect(409);
+    expect(historico.save).toHaveBeenCalledOnce();
+  });
+  it('cancelamento exige autenticação antes de executar qualquer transação', async () => {
+    await http()
+      .patch('/jornadas/1/cancelar')
+      .send({ justificativa: 'Motivo' })
+      .expect(401);
+    expect(banco.transaction).not.toHaveBeenCalled();
+  });
+  it.each(['OPERACIONAL', 'ADMINISTRADOR'])(
+    'cancelamento nega perfil %s',
+    async (outro) => {
+      perfil = outro;
+      await patch('cancelar').send({ justificativa: 'Motivo' }).expect(403);
+      expect(banco.transaction).not.toHaveBeenCalled();
+    },
+  );
+  it.each([
+    'entrada_em',
+    'inicio_intervalo_em',
+    'fim_intervalo_em',
+    'saida_em',
+  ] as const)('cancelamento recusa marcação %s', async (campo) => {
+    Object.assign(linha, {
+      status: 'EM_ANDAMENTO',
+      entrada_em: null,
+      saida_em: null,
+      [campo]: agora,
+    });
+    await patch('cancelar').send({ justificativa: 'Motivo' }).expect(409);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+  it.each(STATUS_JORNADA.filter((status) => status !== 'EM_ANDAMENTO'))(
+    'cancelamento recusa status %s',
+    async (status) => {
+      Object.assign(linha, { status, entrada_em: null, saida_em: null });
+      await patch('cancelar').send({ justificativa: 'Motivo' }).expect(409);
+    },
+  );
+  it.each([
+    {},
+    { justificativa: '' },
+    { justificativa: 'x'.repeat(1001) },
+    { justificativa: 'Motivo', status: 'CANCELADO' },
+  ])('cancelamento valida corpo %j', async (dados) => {
+    await patch('cancelar').send(dados).expect(400);
+    expect(banco.transaction).not.toHaveBeenCalled();
+  });
+  it('cancelamento propaga falha da auditoria para rollback transacional', async () => {
+    Object.assign(linha, {
+      status: 'EM_ANDAMENTO',
+      entrada_em: null,
+      saida_em: null,
+    });
+    const erro = new Error('Auditoria indisponível');
+    historico.save.mockRejectedValueOnce(erro);
+    await patch('cancelar').send({ justificativa: 'Motivo' }).expect(500);
+    await expect(banco.transaction.mock.results[0].value).rejects.toBe(erro);
+  });
+
   it('conclui conferência → autorização → pagamento, identificando cada responsável', async () => {
     await patch('conferir').expect(200);
     expect(linha).toMatchObject({

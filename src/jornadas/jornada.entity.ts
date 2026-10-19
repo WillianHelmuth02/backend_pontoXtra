@@ -7,6 +7,7 @@ export const STATUS_JORNADA = [
   'AUTORIZADO',
   'REJEITADO',
   'PAGO',
+  'CANCELADO',
 ] as const;
 export type StatusJornada = (typeof STATUS_JORNADA)[number];
 

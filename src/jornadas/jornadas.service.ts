@@ -201,7 +201,14 @@ export class JornadasService {
           acao: comando.acao,
           descricao: `Operação ${comando.acao} registrada.`,
           dados_anteriores: anteriores,
-          dados_novos: snapshotFluxo(atualizada),
+          // Autor e instante já são colunas do histórico. O motivo acompanha o
+          // snapshot para ficar preservado sem reutilizar campos de rejeição.
+          dados_novos: {
+            ...snapshotFluxo(atualizada),
+            ...(comando.acao === 'CANCELAMENTO'
+              ? { justificativa_cancelamento: comando.justificativa }
+              : {}),
+          },
         }),
       );
       return atualizada;

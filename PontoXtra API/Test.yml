@@ -5,8 +5,10 @@ info:
 
 http:
   method: GET
-  url: ""
-  auth: inherit
+  url: http://localhost:3000/jornadas/1
+  auth:
+    type: bearer
+    token: RFxKdhCMN1KAH8BaOwoaF_DQ0jO9uctQ-0Ol0sFS314
 
 settings:
   encodeUrl: true

@@ -4,7 +4,10 @@ Implementa criação, consultas, eventos operacionais e cálculo (RF05 a RF07).
 Inclui também [conferência, decisão, correção e pagamento](jornadas-fluxo.md).
 O resumo paginado e as somas por status estão em [relatórios e totais](relatorios.md).
 Usa as tabelas existentes
-`jornadas` e `historico_jornada`, sem modificar o SQL nem sincronizar schema.
+`jornadas` e `historico_jornada`, sem sincronizar schema automaticamente.
+O cancelamento auditável acrescenta `CANCELADO` ao ENUM por migração explícita;
+veja [cancelamento](jornadas-cancelamento.md). O SQL de instalação também foi
+atualizado, mas não deve ser reexecutado no banco existente, pois recria tabelas.
 
 ## Rotas e permissões
 
@@ -79,7 +82,7 @@ Filtros opcionais podem ser combinados:
 
 - `prestador_id`: ID do prestador.
 - `status`: EM_ANDAMENTO, AGUARDANDO_CONFERENCIA, AGUARDANDO_AUTORIZACAO,
-  AUTORIZADO, REJEITADO ou PAGO.
+  AUTORIZADO, REJEITADO, PAGO ou CANCELADO.
 - `data_inicio` e `data_fim`: limites inclusivos da data de referência, não da
   data de criação. Aceita apenas um limite; quando ambos existem, início ≤ fim.
 

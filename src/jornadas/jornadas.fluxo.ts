@@ -5,6 +5,7 @@ import { snapshotEventos } from './jornadas.eventos.js';
 import type { CorrecaoJornadaDto } from './jornadas.fluxo.validation.js';
 
 export type ComandoFluxo =
+  | { acao: 'CANCELAMENTO'; justificativa: string }
   | { acao: 'CONFERENCIA' }
   | { acao: 'AUTORIZACAO' }
   | { acao: 'REJEICAO'; justificativa: string }
@@ -31,6 +32,21 @@ export function aplicarFluxo(
   agora: Date,
 ): Partial<Jornada> {
   instante(agora);
+  // Cancelamento não apaga a jornada nem o histórico. Só se admite antes de
+  // qualquer marcação, inclusive em linhas inconsistentes importadas externamente.
+  if (comando.acao === 'CANCELAMENTO') {
+    if (
+      jornada.status !== 'EM_ANDAMENTO' ||
+      jornada.entrada_em ||
+      jornada.inicio_intervalo_em ||
+      jornada.fim_intervalo_em ||
+      jornada.saida_em
+    )
+      throw new ConflictException(
+        'Somente jornadas em andamento e sem marcações podem ser canceladas.',
+      );
+    return { status: 'CANCELADO' };
+  }
   if (comando.acao === 'CORRECAO') {
     if (!['AGUARDANDO_CONFERENCIA', 'REJEITADO'].includes(jornada.status))
       throw new ConflictException(

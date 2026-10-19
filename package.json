@@ -9,6 +9,8 @@
   "scripts": {
     "build": "nest build",
     "db:check": "npm run build && node dist/check-database.js",
+    "db:cancelamento": "npm run build && node dist/migrate-cancelamento.js",
+    "db:test-jornadas": "npm run build && node dist/check-jornadas-flow.js",
     "admin:criar": "npm run build && node dist/criar-admin.js",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
