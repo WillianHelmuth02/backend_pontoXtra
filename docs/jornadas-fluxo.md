@@ -1,5 +1,7 @@
 # Jornadas: conferência, decisão, correção e pagamento
 
+> Regra revisada em 22/10/2026: são necessárias duas aprovações do ADM, uma para realizar a jornada e outra para pagar após seu encerramento e a conferência do RH. Veja a [DEC-001](../../Memoria_Projeto/decisoes/DEC-001-DUPLA-APROVACAO.md). Implementação pendente. A decisão descrita abaixo corresponde somente à autorização de pagamento existente; ela não substitui a futura autorização de realização.
+
 Completa RF10–RF14 e RN13–RN19 sobre as tabelas existentes, sem alterar o schema.
 O pagamento é somente um registro de quitação; não executa transferência bancária.
 

@@ -1,5 +1,7 @@
 # Jornadas: eventos e cálculo
 
+> Regra vigente desde 22/10/2026: os eventos só poderão começar após a aprovação do ADM para realização. A [DEC-001](../../Memoria_Projeto/decisoes/DEC-001-DUPLA-APROVACAO.md) define essa aprovação inicial, separada da autorização de pagamento. Implementação pendente; este guia descreve o comportamento atual, que ainda não aplica a aprovação prévia.
+
 Implementa RF06/RF07 e RN07–RN12, com histórico auditável na mesma transação.
 Usa o SQL existente, sem alterar tabelas. Veja também [criação e consulta](jornadas.md).
 

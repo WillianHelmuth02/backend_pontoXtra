@@ -1,5 +1,7 @@
 # Jornadas: criação, consulta, eventos e cálculo
 
+> Atualização de produto em 22/10/2026: o fluxo vigente exige aprovação do ADM para a realização após a criação e uma segunda aprovação para pagamento após encerramento e conferência do RH. Veja a [DEC-001](../../Memoria_Projeto/decisoes/DEC-001-DUPLA-APROVACAO.md). Essa mudança ainda não foi implementada. O restante deste guia descreve a API existente, que cria diretamente em EM_ANDAMENTO.
+
 Implementa criação, consultas, eventos operacionais e cálculo (RF05 a RF07).
 Inclui também [conferência, decisão, correção e pagamento](jornadas-fluxo.md).
 O resumo paginado e as somas por status estão em [relatórios e totais](relatorios.md).

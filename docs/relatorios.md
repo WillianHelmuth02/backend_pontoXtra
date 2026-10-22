@@ -1,5 +1,7 @@
 # Relatórios e totais
 
+> A [DEC-001 de 22/10/2026](../../Memoria_Projeto/decisoes/DEC-001-DUPLA-APROVACAO.md) exige distinguir autorização da realização e autorização do pagamento. Implementação pendente: as rotas e os totais descritos neste guia ainda representam os estados atuais. Revisar filtros, rótulos e agrupamentos ao implantar as duas aprovações.
+
 Implementa RF15 e RF16 com consultas REST JSON somente leitura. Não modifica
 dados nem recalcula jornadas. Não exige novas tabelas. As duas rotas usam token
 Bearer e permitem OPERACIONAL, RH e ADMINISTRADOR, seguindo o acesso atual às

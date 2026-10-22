@@ -1,5 +1,7 @@
 # Cancelamento auditável de jornadas
 
+> A [DEC-001 de 22/10/2026](../../Memoria_Projeto/decisoes/DEC-001-DUPLA-APROVACAO.md) exige aprovação prévia da realização e uma segunda aprovação de pagamento. Essa mudança ainda não foi implementada. O cancelamento abaixo descreve o fluxo atual; sua disponibilidade nos novos estados de planejamento/autorização deve ser definida antes da implementação.
+
 Extensão autorizada para completar a exclusão lógica no CRUD das jornadas.
 Não há DELETE físico, reaproveitamento de registro nem alteração de histórico.
 
