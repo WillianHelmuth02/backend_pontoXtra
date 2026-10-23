@@ -100,7 +100,7 @@ export class JornadasController {
       req.usuario.id,
     );
   }
-  /** Exclusão lógica: criador ou RH, motivo obrigatório e histórico intacto. */
+  /** Cancelamento: criador ou RH, motivo obrigatório e histórico preservado até eventual purga. */
   @Patch(':id/cancelar')
   @Perfis('OPERACIONAL', 'RH', 'ADMINISTRADOR')
   cancelar(

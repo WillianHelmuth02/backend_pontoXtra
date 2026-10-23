@@ -1,9 +1,11 @@
 # Cancelamento auditável de jornadas
 
+> Evolução posterior em 22/10/2026: a ação deste guia se chama Cancelar jornada. A [lixeira](jornadas-lixeira.md) oferece Excluir selecionadas, restaurar como CANCELADO e DELETE específico para remover fisicamente jornada e histórico após confirmação. Portanto, a preservação do histórico descrita abaixo dura enquanto não houver exclusão definitiva, conforme [DEC-003](../../Memoria_Projeto/decisoes/DEC-003-LIXEIRA-E-EXCLUSAO-DEFINITIVA.md).
+
 > A [DEC-001 de 22/10/2026](../../Memoria_Projeto/decisoes/DEC-001-DUPLA-APROVACAO.md) exige aprovação prévia da realização e uma segunda aprovação de pagamento. Essa mudança ainda não foi implementada. O cancelamento abaixo descreve o fluxo atual; sua disponibilidade nos novos estados de planejamento/autorização deve ser definida antes da implementação.
 
 Extensão autorizada para completar a exclusão lógica no CRUD das jornadas.
-Não há DELETE físico, reaproveitamento de registro nem alteração de histórico.
+Este endpoint de cancelamento não apaga fisicamente nem altera histórico existente. A purga é uma operação distinta na lixeira.
 
 ## Contrato
 
@@ -27,9 +29,11 @@ Falha da auditoria rejeita a transação. A jornada deixa de impedir outra cria�
 para o mesmo prestador. Relatórios e consultas aceitam e incluem CANCELADO.
 Operacional e Administrador recebem 403 ao tentar excluir jornada alheia; status
 incompatível, marcação existente ou repetição recebem 409. Não há restauração de
-CANCELADO. A interface chama a ação de Excluir jornada e explica a preservação
+CANCELADO para execução. A interface chama a ação de Cancelar jornada e explica a preservação
 dos dados. A linha continua consultável como Cancelado, inclusive em relatórios;
-não existe exclusão física ou ocultação automática das consultas sem filtros.
+não há remoção da consulta normal até usar Excluir selecionadas. Registros enviados
+à lixeira deixam de aparecer na consulta e nos relatórios normais. Depois da purga,
+o registro e todo seu histórico deixam de existir no banco operacional.
 
 Essa ampliação de permissão não exige nova migração: criada_por, CANCELADO e
 histórico já existem. O ENUM de cancelamento precisa estar previamente aplicado.

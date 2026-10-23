@@ -2,7 +2,13 @@ import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { APP_GUARD } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
-import { Between, DataSource, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
+import {
+  Between,
+  DataSource,
+  IsNull,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+} from 'typeorm';
 import request from 'supertest';
 import { AcessoGuard } from '../auth/acesso.guard.js';
 import { AuthService } from '../auth/auth.service.js';
@@ -191,7 +197,10 @@ describe('Jornadas: criação e consulta', () => {
         .get(`/jornadas/${registro.id}/historico`)
         .auth(token, { type: 'bearer' })
         .expect(200);
-      expect(jornadaRepo.findOneBy).toHaveBeenCalledWith({ id: registro.id });
+      expect(jornadaRepo.findOneBy).toHaveBeenCalledWith({
+        id: registro.id,
+        excluida_em: IsNull(),
+      });
       expect(historicoRepo.find).toHaveBeenCalledWith({
         where: { jornada_id: registro.id },
         order: { criado_em: 'ASC', id: 'ASC' },
@@ -331,6 +340,7 @@ describe('Jornadas: criação e consulta', () => {
     expect(jornadaRepo.find).toHaveBeenCalledWith({
       where: {
         prestador_id: '1',
+        excluida_em: IsNull(),
         status: 'PAGO',
         data_jornada: Between('2026-09-01', '2026-09-30'),
       },
@@ -345,7 +355,10 @@ describe('Jornadas: criação e consulta', () => {
       .expect(200, []);
     expect(jornadaRepo.find).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: { data_jornada: MoreThanOrEqual('2026-09-01') },
+        where: {
+          data_jornada: MoreThanOrEqual('2026-09-01'),
+          excluida_em: IsNull(),
+        },
       }),
     );
     await http()
@@ -354,7 +367,10 @@ describe('Jornadas: criação e consulta', () => {
       .expect(200, []);
     expect(jornadaRepo.find).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: { data_jornada: LessThanOrEqual('2026-09-30') },
+        where: {
+          data_jornada: LessThanOrEqual('2026-09-30'),
+          excluida_em: IsNull(),
+        },
       }),
     );
   });

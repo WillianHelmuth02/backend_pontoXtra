@@ -44,6 +44,10 @@ export class Jornada {
   status!: StatusJornada;
   @Column({ type: 'bigint', unsigned: true })
   criada_por!: string;
+  @Column({ type: 'datetime', nullable: true })
+  excluida_em!: Date | null;
+  @Column({ type: 'bigint', unsigned: true, nullable: true })
+  excluida_por!: string | null;
   @Column({
     type: 'datetime',
     default: () => 'CURRENT_TIMESTAMP',

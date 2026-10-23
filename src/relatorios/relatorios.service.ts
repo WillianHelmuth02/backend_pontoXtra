@@ -45,6 +45,7 @@ export class RelatoriosService {
 
   private consulta(dto: ConsultarJornadasDto) {
     const query = this.banco.getRepository(Jornada).createQueryBuilder('j');
+    query.andWhere('j.excluida_em IS NULL');
     // Valores sempre parametrizados. Não há concatenação de filtros em SQL.
     if (dto.prestador_id)
       query.andWhere('j.prestador_id = :prestador_id', {
@@ -82,15 +83,13 @@ export class RelatoriosService {
       pagina: dto.pagina,
       limite: dto.limite,
       tem_proxima: linhas.length > dto.limite,
-      itens: linhas
-        .slice(0, dto.limite)
-        .map((linha) => ({
-          ...linha,
-          horas_trabalhadas:
-            linha.minutos_trabalhados === null
-              ? null
-              : horas(linha.minutos_trabalhados),
-        })),
+      itens: linhas.slice(0, dto.limite).map((linha) => ({
+        ...linha,
+        horas_trabalhadas:
+          linha.minutos_trabalhados === null
+            ? null
+            : horas(linha.minutos_trabalhados),
+      })),
     };
   }
 

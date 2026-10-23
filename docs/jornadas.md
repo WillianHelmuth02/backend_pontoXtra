@@ -1,5 +1,7 @@
 # Jornadas: criação, consulta, eventos e cálculo
 
+> Consulta normal e detalhes excluem registros enviados à [lixeira](jornadas-lixeira.md). Somente canceladas sem marcações podem ser enviadas/restauradas/purgadas; exclusão definitiva remove também o histórico vinculado.
+
 > Atualização de produto em 22/10/2026: o fluxo vigente exige aprovação do ADM para a realização após a criação e uma segunda aprovação para pagamento após encerramento e conferência do RH. Veja a [DEC-001](../../Memoria_Projeto/decisoes/DEC-001-DUPLA-APROVACAO.md). Essa mudança ainda não foi implementada. O restante deste guia descreve a API existente, que cria diretamente em EM_ANDAMENTO.
 
 Implementa criação, consultas, eventos operacionais e cálculo (RF05 a RF07).

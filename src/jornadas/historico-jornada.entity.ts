@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-/** Histórico gerado pelo servidor; a API não oferece edição nem exclusão. */
+/** Auditoria somente leitura; removida junto da jornada apenas na purga da lixeira. */
 @Entity('historico_jornada')
 export class HistoricoJornada {
   @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })

@@ -5,7 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { Between, DataSource, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
+import {
+  Between,
+  DataSource,
+  IsNull,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+} from 'typeorm';
 import type { FindOptionsWhere } from 'typeorm';
 import { Jornada } from './jornada.entity.js';
 import { HistoricoJornada } from './historico-jornada.entity.js';
@@ -136,6 +142,9 @@ export class JornadasService {
       });
       if (!jornada) throw new NotFoundException('Jornada não encontrada.');
 
+      if (jornada.excluida_em)
+        throw new ConflictException('Jornada na lixeira não aceita eventos.');
+
       // Capturado após adquirir o lock; CURRENT_TIMESTAMP tem precisão de segundos,
       // igual às colunas DATETIME existentes. O driver usa o fuso da conexão atual.
       const rows: { agora: Date }[] = await manager.query(
@@ -184,6 +193,10 @@ export class JornadasService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!jornada) throw new NotFoundException('Jornada não encontrada.');
+      if (jornada.excluida_em)
+        throw new ConflictException(
+          'Jornada na lixeira não aceita alterações do fluxo.',
+        );
       // Conferido após o lock: o ID do autor vem da sessão, nunca do corpo.
       // RH mantém sua permissão de cancelamento; demais perfis só excluem a própria.
       if (
@@ -231,7 +244,7 @@ export class JornadasService {
   }
 
   listar(dto: ConsultarJornadasDto) {
-    const where: FindOptionsWhere<Jornada> = {};
+    const where: FindOptionsWhere<Jornada> = { excluida_em: IsNull() };
     if (dto.prestador_id) where.prestador_id = dto.prestador_id;
     if (dto.status) where.status = dto.status;
     if (dto.data_inicio && dto.data_fim)
@@ -245,7 +258,9 @@ export class JornadasService {
   }
 
   async buscar(id: string) {
-    const jornada = await this.banco.getRepository(Jornada).findOneBy({ id });
+    const jornada = await this.banco
+      .getRepository(Jornada)
+      .findOneBy({ id, excluida_em: IsNull() });
     if (!jornada) throw new NotFoundException('Jornada não encontrada.');
     return jornada;
   }

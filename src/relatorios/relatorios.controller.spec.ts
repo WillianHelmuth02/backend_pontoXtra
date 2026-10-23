@@ -143,6 +143,7 @@ describe('Relatórios e totais', () => {
         `/relatorios/${rota}?prestador_id=9007199254740993&status=REJEITADO&data_inicio=2026-09-01&data_fim=2026-09-30`,
       ).expect(200);
       expect(query.andWhere.mock.calls).toEqual([
+        ['j.excluida_em IS NULL'],
         [
           'j.prestador_id = :prestador_id',
           { prestador_id: '9007199254740993' },
