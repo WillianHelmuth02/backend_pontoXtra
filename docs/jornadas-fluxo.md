@@ -5,8 +5,8 @@
 Completa RF10–RF14 e RN13–RN19 sobre as tabelas existentes, sem alterar o schema.
 O pagamento é somente um registro de quitação; não executa transferência bancária.
 
-Extensão: o [cancelamento auditável](jornadas-cancelamento.md) permite ao RH
-cancelar somente jornadas em andamento e sem marcações. CANCELADO não aceita
+Extensão: a [exclusão lógica auditável](jornadas-cancelamento.md) permite ao criador
+ou ao RH cancelar somente jornadas em andamento e sem marcações. CANCELADO não aceita
 conferência, decisão, correção, pagamento nem eventos operacionais.
 
 ## Rotas e permissões

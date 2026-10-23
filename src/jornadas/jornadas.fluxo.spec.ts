@@ -160,13 +160,103 @@ describe('Conferência, decisão, correção e pagamento', () => {
     expect(banco.transaction).not.toHaveBeenCalled();
   });
   it.each(['OPERACIONAL', 'ADMINISTRADOR'])(
-    'cancelamento nega perfil %s',
+    '%s não exclui jornada de outro criador',
     async (outro) => {
       perfil = outro;
+      Object.assign(linha, {
+        criada_por: '99',
+        status: 'EM_ANDAMENTO',
+        entrada_em: null,
+        saida_em: null,
+      });
       await patch('cancelar').send({ justificativa: 'Motivo' }).expect(403);
-      expect(banco.transaction).not.toHaveBeenCalled();
+      expect(repo.update).not.toHaveBeenCalled();
+      expect(historico.save).not.toHaveBeenCalled();
     },
   );
+  it.each(['OPERACIONAL', 'ADMINISTRADOR'])(
+    '%s exclui a própria jornada sem marcações e preserva auditoria',
+    async (outro) => {
+      perfil = outro;
+      const autorId = outro === 'ADMINISTRADOR' ? '8' : '7';
+      Object.assign(linha, {
+        criada_por: autorId,
+        status: 'EM_ANDAMENTO',
+        entrada_em: null,
+        saida_em: null,
+      });
+      await patch('cancelar')
+        .send({ justificativa: 'Criada por engano' })
+        .expect(200);
+      expect(linha).toMatchObject({ status: 'CANCELADO', criada_por: autorId });
+      expect(historico.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          acao: 'CANCELAMENTO',
+          usuario_id: autorId,
+          dados_anteriores: expect.objectContaining({ status: 'EM_ANDAMENTO' }),
+          dados_novos: expect.objectContaining({
+            status: 'CANCELADO',
+            justificativa_cancelamento: 'Criada por engano',
+          }),
+        }),
+      );
+      await patch('cancelar').send({ justificativa: 'Repetir' }).expect(409);
+      expect(historico.save).toHaveBeenCalledOnce();
+    },
+  );
+  it('RH mantém cancelamento de jornada criada por outro usuário', async () => {
+    Object.assign(linha, {
+      criada_por: '99',
+      status: 'EM_ANDAMENTO',
+      entrada_em: null,
+      saida_em: null,
+    });
+    await patch('cancelar')
+      .send({ justificativa: 'Cadastro incorreto' })
+      .expect(200);
+    expect(linha.criada_por).toBe('99');
+  });
+  it('exclusão revalida usuário ativo dentro da transação', async () => {
+    perfil = 'OPERACIONAL';
+    Object.assign(linha, {
+      criada_por: '7',
+      status: 'EM_ANDAMENTO',
+      entrada_em: null,
+      saida_em: null,
+    });
+    manager.findOne.mockResolvedValueOnce({ id: '7', perfil, ativo: false });
+    await patch('cancelar').send({ justificativa: 'Motivo' }).expect(403);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+  it('criador não exclui jornada que recebeu entrada antes da aquisição do lock', async () => {
+    perfil = 'OPERACIONAL';
+    linha.criada_por = '7';
+    linha.status = 'EM_ANDAMENTO';
+    await patch('cancelar').send({ justificativa: 'Motivo' }).expect(409);
+    expect(repo.update).not.toHaveBeenCalled();
+    expect(historico.save).not.toHaveBeenCalled();
+  });
+  it.each(STATUS_JORNADA.filter((status) => status !== 'EM_ANDAMENTO'))(
+    'criador não exclui jornada no status %s mesmo sem horários',
+    async (status) => {
+      perfil = 'OPERACIONAL';
+      Object.assign(linha, {
+        criada_por: '7',
+        status,
+        entrada_em: null,
+        saida_em: null,
+      });
+      await patch('cancelar').send({ justificativa: 'Motivo' }).expect(409);
+      expect(repo.update).not.toHaveBeenCalled();
+    },
+  );
+  it('criador não pode forjar autoria no corpo da exclusão', async () => {
+    perfil = 'OPERACIONAL';
+    await patch('cancelar')
+      .send({ justificativa: 'Motivo', criada_por: '7' })
+      .expect(400);
+    expect(banco.transaction).not.toHaveBeenCalled();
+  });
   it.each([
     'entrada_em',
     'inicio_intervalo_em',

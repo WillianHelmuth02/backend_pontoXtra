@@ -7,7 +7,7 @@ Não há DELETE físico, reaproveitamento de registro nem alteração de histór
 
 ## Contrato
 
-`PATCH /jornadas/:id/cancelar`, Bearer Token de RH, corpo:
+`PATCH /jornadas/:id/cancelar`, Bearer Token do criador ou do RH, corpo:
 
 ```json
 { "justificativa": "Jornada criada para o prestador incorreto." }
@@ -15,15 +15,24 @@ Não há DELETE físico, reaproveitamento de registro nem alteração de histór
 
 A justificativa tem de 1 a 1000 caracteres após trim, sem campos adicionais.
 Somente EM_ANDAMENTO sem entrada, início/fim de intervalo ou saída pode ser
-cancelada. O resultado é CANCELADO, terminal. RH é revalidado na transação e a
-jornada recebe lock de escrita, como as demais transições.
+cancelada. O resultado é CANCELADO, terminal. Usuário ativo e autoria são
+revalidados dentro da transação, após o lock de escrita na jornada. RH mantém
+a permissão administrativa de cancelar jornadas de outros criadores. Operacional
+e Administrador só podem excluir a própria jornada; isso permite preservar a autoria
+mesmo se o criador tiver mudado de perfil. Veja a [DEC-002](../../Memoria_Projeto/decisoes/DEC-002-EXCLUSAO-PELO-CRIADOR.md).
 
 Autor e instante ficam nas colunas do histórico; o motivo é preservado em
 `dados_novos.justificativa_cancelamento`, junto dos snapshots anterior e novo.
 Falha da auditoria rejeita a transação. A jornada deixa de impedir outra criação
 para o mesmo prestador. Relatórios e consultas aceitam e incluem CANCELADO.
-Operacional e Administrador recebem 403; status incompatível, marcação existente
-ou repetição recebem 409. Não há restauração de CANCELADO.
+Operacional e Administrador recebem 403 ao tentar excluir jornada alheia; status
+incompatível, marcação existente ou repetição recebem 409. Não há restauração de
+CANCELADO. A interface chama a ação de Excluir jornada e explica a preservação
+dos dados. A linha continua consultável como Cancelado, inclusive em relatórios;
+não existe exclusão física ou ocultação automática das consultas sem filtros.
+
+Essa ampliação de permissão não exige nova migração: criada_por, CANCELADO e
+histórico já existem. O ENUM de cancelamento precisa estar previamente aplicado.
 
 ## Migração existente
 

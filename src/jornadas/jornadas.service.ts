@@ -171,7 +171,11 @@ export class JornadasService {
         where: { id: autorId },
         lock: { mode: 'pessimistic_read' },
       });
-      if (!autor?.ativo || autor.perfil !== perfil)
+      const cancelamento = comando.acao === 'CANCELAMENTO';
+      const perfisPermitidos = cancelamento
+        ? ['OPERACIONAL', 'RH', 'ADMINISTRADOR']
+        : [perfil];
+      if (!autor?.ativo || !perfisPermitidos.includes(autor.perfil))
         throw new ForbiddenException(
           'Usuário sem permissão para esta operação.',
         );
@@ -180,6 +184,17 @@ export class JornadasService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!jornada) throw new NotFoundException('Jornada não encontrada.');
+      // Conferido após o lock: o ID do autor vem da sessão, nunca do corpo.
+      // RH mantém sua permissão de cancelamento; demais perfis só excluem a própria.
+      if (
+        cancelamento &&
+        autor.perfil !== 'RH' &&
+        jornada.criada_por !== autorId
+      ) {
+        throw new ForbiddenException(
+          'Somente o criador da jornada ou o RH pode excluí-la.',
+        );
+      }
       const rows: { agora: Date }[] = await manager.query(
         'SELECT CURRENT_TIMESTAMP AS agora',
       );
