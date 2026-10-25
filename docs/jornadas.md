@@ -2,7 +2,7 @@
 
 > Consulta normal e detalhes excluem registros enviados à [lixeira](jornadas-lixeira.md). Somente canceladas sem marcações podem ser enviadas/restauradas/purgadas; exclusão definitiva remove também o histórico vinculado.
 
-> Atualização de produto em 22/10/2026: o fluxo vigente exige aprovação do ADM para a realização após a criação e uma segunda aprovação para pagamento após encerramento e conferência do RH. Veja a [DEC-001](../../Memoria_Projeto/decisoes/DEC-001-DUPLA-APROVACAO.md). Essa mudança ainda não foi implementada. O restante deste guia descreve a API existente, que cria diretamente em EM_ANDAMENTO.
+> Atualização de 24/10/2026: dupla aprovação implementada. A criação aguarda autorização de realização do ADM; entrada inicia a execução; pagamento exige outra decisão após conferência RH. Consulte o [fluxo completo](jornadas-aprovacoes.md) e aplique a migração no ambiente antes de executar os exemplos.
 
 Implementa criação, consultas, eventos operacionais e cálculo (RF05 a RF07).
 Inclui também [conferência, decisão, correção e pagamento](jornadas-fluxo.md).
@@ -51,7 +51,7 @@ em string. O cliente não pode informar um valor diferente na criação. Altera�
 futuras na função não modificam jornadas já criadas.
 
 `criada_por` vem do usuário autenticado; a data de criação vem do MySQL. A jornada
-começa em `EM_ANDAMENTO`, mas entrada, intervalo, saída, resultados e decisões
+começa em `AGUARDANDO_AUTORIZACAO_REALIZACAO`, mas entrada, intervalo, saída, resultados e decisões
 ficam nulos. Criar a jornada não registra entrada automaticamente.
 
 O cliente não pode informar status, autor, valor por hora, marcações ou totais.
@@ -61,9 +61,7 @@ DATETIME segue a conversão da conexão já existente.
 
 ## Jornada em andamento e transação
 
-A RN06 impede mais de uma jornada EM_ANDAMENTO para o mesmo prestador, mesmo
-em datas distintas e mesmo que a primeira ainda não tenha entrada. Jornada
-encerrada em outro status não bloqueia uma nova criação.
+A reserva impede mais de uma jornada pendente de realização, autorizada para realização ou EM_ANDAMENTO para o mesmo prestador, mesmo em datas distintas. Rejeição de realização, cancelamento ou encerramento libera nova criação.
 
 O service abre uma transação e bloqueia a linha do prestador para escrita antes
 de procurar uma jornada em andamento. Isso serializa criações concorrentes pela
@@ -86,7 +84,8 @@ Filtros opcionais podem ser combinados:
 
 - `prestador_id`: ID do prestador.
 - `status`: EM_ANDAMENTO, AGUARDANDO_CONFERENCIA, AGUARDANDO_AUTORIZACAO,
-  AUTORIZADO, REJEITADO, PAGO ou CANCELADO.
+  AUTORIZADO, REJEITADO, PAGO, CANCELADO, AGUARDANDO_AUTORIZACAO_REALIZACAO,
+  AUTORIZADA_PARA_REALIZACAO ou REALIZACAO_REJEITADA. Os três estados antigos de autorização/rejeição se referem ao pagamento.
 - `data_inicio` e `data_fim`: limites inclusivos da data de referência, não da
   data de criação. Aceita apenas um limite; quando ambos existem, início ≤ fim.
 
@@ -138,7 +137,6 @@ Invoke-RestMethod -Uri 'http://localhost:3000/jornadas?status=EM_ANDAMENTO' -Hea
 ```
 
 Essas chamadas criam dados. Repetir a criação para o mesmo prestador retorna 409
-enquanto houver jornada EM_ANDAMENTO. Agora é possível registrar eventos e encerrar
-pela saída; veja [eventos e cálculo](jornadas-eventos.md). Não há cancelamento nesta etapa.
+enquanto houver reserva aberta. Antes de registrar entrada, autentique como ADM e autorize a realização por PATCH /jornadas/:id/autorizar-realizacao. Depois retome a sessão Operacional para executar e encerrar; veja [eventos e cálculo](jornadas-eventos.md). Cancelamento antes de marcações continua disponível ao criador/RH.
 Para verificar concorrência no MySQL, duas criações simultâneas do mesmo prestador
 devem produzir uma criação e um conflito, com apenas um histórico de criação.

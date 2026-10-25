@@ -230,7 +230,7 @@ describe('Relatórios e totais', () => {
     expect(lista.body.itens).toEqual([]);
     expect(lista.body.tem_proxima).toBe(false);
     const totais = await get('/relatorios/totais').expect(200);
-    expect(totais.body.por_status).toHaveLength(7);
+    expect(totais.body.por_status).toHaveLength(STATUS_JORNADA.length);
     expect(totais.body.geral).toEqual({
       quantidade: '0',
       sem_calculo: '0',

@@ -7,6 +7,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
+    "db:aprovacoes": "npm run build && node dist/migrate-aprovacoes.js",
     "db:notificacoes": "npm run build && node dist/migrate-notificacoes.js",
     "db:test-notificacoes": "npm run build && node dist/check-notificacoes.js",
     "build": "nest build",

@@ -5,6 +5,7 @@ import type { INestApplication } from '@nestjs/common';
 import {
   Between,
   DataSource,
+  In,
   IsNull,
   LessThanOrEqual,
   MoreThanOrEqual,
@@ -35,7 +36,7 @@ describe('Jornadas: criação e consulta', () => {
     id: '9007199254740993',
     ...dto,
     valor_hora: '25.50',
-    status: 'EM_ANDAMENTO',
+    status: 'AGUARDANDO_AUTORIZACAO_REALIZACAO',
     criada_por: '7',
     entrada_em: null,
     saida_em: null,
@@ -51,7 +52,7 @@ describe('Jornadas: criação e consulta', () => {
     find: vi.fn(),
   };
   const historicoRepo = { create: vi.fn(), save: vi.fn(), find: vi.fn() };
-  const manager = { findOne: vi.fn(), getRepository: vi.fn() };
+  const manager = { find: vi.fn(), findOne: vi.fn(), getRepository: vi.fn() };
   const banco = { transaction: vi.fn(), getRepository: vi.fn() };
   const cadastros = new Map<unknown, unknown>();
   const token = 't'.repeat(43);
@@ -73,6 +74,7 @@ describe('Jornadas: criação e consulta', () => {
   });
   beforeEach(() => {
     vi.resetAllMocks();
+    manager.find.mockResolvedValue([]);
     auth.autenticar.mockResolvedValue(autor);
     cadastros.clear();
     cadastros.set(Usuario, autor);
@@ -119,8 +121,9 @@ describe('Jornadas: criação e consulta', () => {
         .expect(201, registro);
       expect(jornadaRepo.save).toHaveBeenCalledWith({
         ...dto,
+        legado_sem_aprovacao_previa: false,
         valor_hora: '25.50',
-        status: 'EM_ANDAMENTO',
+        status: 'AGUARDANDO_AUTORIZACAO_REALIZACAO',
         criada_por: '7',
       });
       expect(historicoRepo.save).toHaveBeenCalledWith(
@@ -132,7 +135,7 @@ describe('Jornadas: criação e consulta', () => {
           dados_novos: expect.objectContaining({
             ...dto,
             valor_hora: '25.50',
-            status: 'EM_ANDAMENTO',
+            status: 'AGUARDANDO_AUTORIZACAO_REALIZACAO',
             criada_por: '7',
           }),
         }),
@@ -154,7 +157,14 @@ describe('Jornadas: criação e consulta', () => {
       lock: { mode: 'pessimistic_write' },
     });
     expect(manager.findOne).toHaveBeenNthCalledWith(3, Jornada, {
-      where: { prestador_id: '1', status: 'EM_ANDAMENTO' },
+      where: {
+        prestador_id: '1',
+        status: In([
+          'AGUARDANDO_AUTORIZACAO_REALIZACAO',
+          'AUTORIZADA_PARA_REALIZACAO',
+          'EM_ANDAMENTO',
+        ]),
+      },
       lock: { mode: 'pessimistic_write' },
     });
     expect(manager.findOne).toHaveBeenCalledWith(Funcao, {

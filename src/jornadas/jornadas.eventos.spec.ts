@@ -59,7 +59,11 @@ describe('Jornadas: eventos HTTP', () => {
       setor_id: '4',
       data_jornada: '2026-09-28',
       valor_hora: '25.50',
-      status: 'EM_ANDAMENTO',
+      status: 'AUTORIZADA_PARA_REALIZACAO',
+      realizacao_decidida_por: '9',
+      realizacao_decidida_em: data('07:00'),
+      justificativa_rejeicao_realizacao: null,
+      legado_sem_aprovacao_previa: false,
       criada_por: '8',
       entrada_em: null,
       inicio_intervalo_em: null,
@@ -134,6 +138,7 @@ describe('Jornadas: eventos HTTP', () => {
     expect(banco.getRepository).not.toHaveBeenCalled();
   });
   it('permite saída sem intervalo e usa só o valor histórico da jornada', async () => {
+    linha.status = 'EM_ANDAMENTO';
     linha.entrada_em = data('08:00');
     agora = data('09:00');
     await evento('saida').expect(200);
@@ -145,6 +150,7 @@ describe('Jornadas: eventos HTTP', () => {
     ]);
   });
   it('permite cruzar meia-noite sem vincular os eventos à data de referência', async () => {
+    linha.status = 'EM_ANDAMENTO';
     linha.entrada_em = data('22:00');
     agora = new Date('2026-09-29T06:00:00Z');
     await evento('saida').expect(200);
@@ -205,6 +211,7 @@ describe('Jornadas: eventos HTTP', () => {
     },
   );
   it('exige início antes do fim de intervalo e intervalo fechado antes da saída', async () => {
+    linha.status = 'EM_ANDAMENTO';
     linha.entrada_em = data('08:00');
     agora = data('12:00');
     await evento('fim-intervalo').expect(409);
@@ -223,6 +230,7 @@ describe('Jornadas: eventos HTTP', () => {
     expect(historico.save).toHaveBeenCalledTimes(4);
   });
   it('não admite um segundo intervalo após o primeiro concluído', async () => {
+    linha.status = 'EM_ANDAMENTO';
     linha.entrada_em = data('08:00');
     linha.inicio_intervalo_em = data('12:00');
     linha.fim_intervalo_em = data('13:00');
@@ -241,6 +249,7 @@ describe('Jornadas: eventos HTTP', () => {
     expect(repo.update).not.toHaveBeenCalled();
   });
   it('exige horários posteriores na precisão de segundos do banco', async () => {
+    linha.status = 'EM_ANDAMENTO';
     linha.entrada_em = data('08:00');
     await evento('inicio-intervalo').expect(409);
     await evento('saida').expect(409);
@@ -253,6 +262,7 @@ describe('Jornadas: eventos HTTP', () => {
     expect(repo.update).not.toHaveBeenCalled();
   });
   it('recusa relógio anterior à entrada ou inválido', async () => {
+    linha.status = 'EM_ANDAMENTO';
     linha.entrada_em = data('09:00');
     await evento('saida').expect(409);
     agora = new Date('invalida');

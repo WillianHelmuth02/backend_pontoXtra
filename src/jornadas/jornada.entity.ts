@@ -8,6 +8,9 @@ export const STATUS_JORNADA = [
   'REJEITADO',
   'PAGO',
   'CANCELADO',
+  'AGUARDANDO_AUTORIZACAO_REALIZACAO',
+  'AUTORIZADA_PARA_REALIZACAO',
+  'REALIZACAO_REJEITADA',
 ] as const;
 export type StatusJornada = (typeof STATUS_JORNADA)[number];
 
@@ -40,8 +43,20 @@ export class Jornada {
   minutos_trabalhados!: number | null;
   @Column({ type: 'decimal', precision: 12, scale: 2, nullable: true })
   valor_calculado!: string | null;
-  @Column({ type: 'enum', enum: [...STATUS_JORNADA], default: 'EM_ANDAMENTO' })
+  @Column({
+    type: 'enum',
+    enum: [...STATUS_JORNADA],
+    default: 'AGUARDANDO_AUTORIZACAO_REALIZACAO',
+  })
   status!: StatusJornada;
+  @Column({ type: 'bigint', unsigned: true, nullable: true })
+  realizacao_decidida_por!: string | null;
+  @Column({ type: 'datetime', nullable: true })
+  realizacao_decidida_em!: Date | null;
+  @Column({ type: 'varchar', length: 1000, nullable: true })
+  justificativa_rejeicao_realizacao!: string | null;
+  @Column({ type: 'boolean', default: false })
+  legado_sem_aprovacao_previa!: boolean;
   @Column({ type: 'bigint', unsigned: true })
   criada_por!: string;
   @Column({ type: 'datetime', nullable: true })

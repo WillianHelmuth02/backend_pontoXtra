@@ -1,16 +1,18 @@
 # Notificações do PontoXtra
 
-Entrega de 23/10/2026: avisos internos e suporte Android a Expo Push. O código atual ainda possui somente a decisão de pagamento; a aprovação da realização da DEC-001 continua pendente após a reversão informada pelo responsável.
+Entrega de 23/10/2026: avisos internos e suporte Android a Expo Push. Atualização de 24/10/2026: [duas aprovações implementadas](jornadas-aprovacoes.md), com avisos também na criação pendente e na decisão de realização.
 
 ## Eventos conectados
 
 | Evento confirmado | Destinatários ativos | Aviso |
 | --- | --- | --- |
+| Criação pendente de realização | ADM | Autorização para realização pendente |
+| Autorização/rejeição de realização | RH e criador | Decisão sobre realização |
 | Saída da jornada | RH | Conferência pendente |
 | Conferência do RH | ADM | Aprovação de pagamento pendente |
 | Autorização/rejeição de pagamento | RH e criador | Decisão de pagamento |
 
-O autor da ação é excluído; destinatários são deduplicados. Criador é o usuário do sistema, não o prestador sem conta. O helper contém contratos para pendência e decisão de realização, mas a criação atual NÃO os dispara: criar EM_ANDAMENTO não equivale a solicitar autorização prévia. Conectar os eventos iniciais somente ao implementar a DEC-001.
+O autor da ação é excluído; destinatários são deduplicados. Criador é o usuário do sistema, não o prestador sem conta. Cada aviso é gerado somente quando sua operação é confirmada na transação da jornada; a aprovação de realização não gera aviso de pagamento aprovado.
 
 ## API autenticada
 

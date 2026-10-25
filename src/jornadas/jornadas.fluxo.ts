@@ -3,8 +3,15 @@ import { Jornada } from './jornada.entity.js';
 import { calcularJornada, instante } from './jornadas.calculo.js';
 import { snapshotEventos } from './jornadas.eventos.js';
 import type { CorrecaoJornadaDto } from './jornadas.fluxo.validation.js';
+import {
+  ESTADOS_ANTES_ENTRADA,
+  exigirAprovacaoOuLegado,
+  semMarcacoes,
+} from './jornadas.aprovacao.js';
 
 export type ComandoFluxo =
+  | { acao: 'AUTORIZACAO_REALIZACAO' }
+  | { acao: 'REJEICAO_REALIZACAO'; justificativa: string }
   | { acao: 'CANCELAMENTO'; justificativa: string }
   | { acao: 'CONFERENCIA' }
   | { acao: 'AUTORIZACAO' }
@@ -32,27 +39,60 @@ export function aplicarFluxo(
   agora: Date,
 ): Partial<Jornada> {
   instante(agora);
+  if (
+    comando.acao === 'AUTORIZACAO_REALIZACAO' ||
+    comando.acao === 'REJEICAO_REALIZACAO'
+  ) {
+    if (
+      jornada.status !== 'AGUARDANDO_AUTORIZACAO_REALIZACAO' ||
+      !semMarcacoes(jornada) ||
+      jornada.realizacao_decidida_por ||
+      jornada.realizacao_decidida_em ||
+      jornada.justificativa_rejeicao_realizacao
+    )
+      throw new ConflictException(
+        'A decisão inicial exige jornada pendente e sem marcações ou decisão anterior.',
+      );
+    return {
+      status:
+        comando.acao === 'AUTORIZACAO_REALIZACAO'
+          ? 'AUTORIZADA_PARA_REALIZACAO'
+          : 'REALIZACAO_REJEITADA',
+      realizacao_decidida_por: autorId,
+      realizacao_decidida_em: agora,
+      justificativa_rejeicao_realizacao:
+        comando.acao === 'REJEICAO_REALIZACAO' ? comando.justificativa : null,
+    };
+  }
   // Cancelamento não apaga a jornada nem o histórico. Só se admite antes de
   // qualquer marcação, inclusive em linhas inconsistentes importadas externamente.
   if (comando.acao === 'CANCELAMENTO') {
     if (
-      jornada.status !== 'EM_ANDAMENTO' ||
+      !ESTADOS_ANTES_ENTRADA.includes(jornada.status) ||
       jornada.entrada_em ||
       jornada.inicio_intervalo_em ||
       jornada.fim_intervalo_em ||
       jornada.saida_em
     )
       throw new ConflictException(
-        'Somente jornadas em andamento e sem marcações podem ser canceladas.',
+        'Somente jornadas anteriores à entrada e sem marcações podem ser canceladas.',
       );
     return { status: 'CANCELADO' };
   }
+  exigirAprovacaoOuLegado(jornada);
   if (comando.acao === 'CORRECAO') {
     if (!['AGUARDANDO_CONFERENCIA', 'REJEITADO'].includes(jornada.status))
       throw new ConflictException(
         'Correção exige jornada aguardando conferência ou rejeitada.',
       );
     const corrigida = Object.assign(new Jornada(), jornada, comando.dados);
+    if (
+      !jornada.legado_sem_aprovacao_previa &&
+      instante(corrigida.entrada_em) < instante(jornada.realizacao_decidida_em)
+    )
+      throw new ConflictException(
+        'A entrada corrigida não pode anteceder a autorização de realização.',
+      );
     const totais = calcularJornada(corrigida);
     // Metadados da rodada anterior ficam no histórico, não como aprovação da versão corrigida.
     const alteracoes: Partial<Jornada> = {
@@ -121,6 +161,12 @@ export function snapshotFluxo(jornada: Jornada): Record<string, unknown> {
   return {
     ...snapshotEventos(jornada),
     data_jornada: jornada.data_jornada,
+    realizacao_decidida_por: jornada.realizacao_decidida_por,
+    realizacao_decidida_em:
+      jornada.realizacao_decidida_em?.toISOString() ?? null,
+    justificativa_rejeicao_realizacao:
+      jornada.justificativa_rejeicao_realizacao,
+    legado_sem_aprovacao_previa: jornada.legado_sem_aprovacao_previa,
     conferida_por: jornada.conferida_por,
     conferida_em: jornada.conferida_em?.toISOString() ?? null,
     decidida_por: jornada.decidida_por,

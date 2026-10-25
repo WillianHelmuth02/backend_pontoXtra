@@ -1,6 +1,11 @@
 import { ConflictException } from '@nestjs/common';
 import type { Jornada } from './jornada.entity.js';
 import { calcularJornada, instante } from './jornadas.calculo.js';
+import {
+  exigirAprovacaoOuLegado,
+  realizacaoAutorizada,
+  semMarcacoes,
+} from './jornadas.aprovacao.js';
 
 export type EventoJornada =
   'ENTRADA' | 'INICIO_INTERVALO' | 'FIM_INTERVALO' | 'SAIDA';
@@ -12,6 +17,22 @@ export function aplicarEvento(
   agora: Date,
 ): Partial<Jornada> {
   const atual = instante(agora);
+  if (evento === 'ENTRADA') {
+    if (
+      jornada.status !== 'AUTORIZADA_PARA_REALIZACAO' ||
+      !realizacaoAutorizada(jornada) ||
+      !semMarcacoes(jornada)
+    )
+      throw new ConflictException(
+        'A entrada exige autorização prévia do ADM e ausência de marcações.',
+      );
+    if (atual < instante(jornada.realizacao_decidida_em))
+      throw new ConflictException(
+        'A entrada não pode anteceder a autorização de realização.',
+      );
+    return { entrada_em: agora, status: 'EM_ANDAMENTO' };
+  }
+  exigirAprovacaoOuLegado(jornada);
   if (jornada.status !== 'EM_ANDAMENTO' || jornada.saida_em !== null) {
     throw new ConflictException(
       'Jornada encerrada não aceita eventos operacionais.',
@@ -23,11 +44,6 @@ export function aplicarEvento(
     (!jornada.inicio_intervalo_em && jornada.fim_intervalo_em)
   ) {
     throw new ConflictException('Jornada contém marcações fora de sequência.');
-  }
-  if (evento === 'ENTRADA') {
-    if (jornada.entrada_em)
-      throw new ConflictException('Entrada já registrada.');
-    return { entrada_em: agora };
   }
   const entrada = instante(jornada.entrada_em);
   if (atual <= entrada)

@@ -8,12 +8,14 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import {
   Between,
   DataSource,
+  In,
   IsNull,
   LessThanOrEqual,
   MoreThanOrEqual,
 } from 'typeorm';
 import type { FindOptionsWhere } from 'typeorm';
 import { Jornada } from './jornada.entity.js';
+import { ESTADOS_ABERTOS } from './jornadas.aprovacao.js';
 import { avisarJornada } from '../notificacoes/avisos.js';
 import { HistoricoJornada } from './historico-jornada.entity.js';
 import { Prestador } from '../prestadores/prestador.entity.js';
@@ -58,7 +60,10 @@ export class JornadasService {
 
       // Leitura com lock vê a versão atual após aguardar outra criação no MySQL.
       const aberta = await manager.findOne(Jornada, {
-        where: { prestador_id: dto.prestador_id, status: 'EM_ANDAMENTO' },
+        where: {
+          prestador_id: dto.prestador_id,
+          status: In([...ESTADOS_ABERTOS]),
+        },
         lock: { mode: 'pessimistic_write' },
       });
       if (aberta)
@@ -93,7 +98,8 @@ export class JornadasService {
         repo.create({
           ...dto,
           valor_hora: funcao.valor_hora,
-          status: 'EM_ANDAMENTO',
+          status: 'AGUARDANDO_AUTORIZACAO_REALIZACAO',
+          legado_sem_aprovacao_previa: false,
           criada_por: autorId,
         }),
       );
@@ -118,6 +124,12 @@ export class JornadasService {
         }),
       );
       // Falha no histórico também desfaz a jornada; commit é gerenciado pelo TypeORM.
+      await avisarJornada(
+        manager,
+        jornada,
+        'CRIACAO_PENDENTE_REALIZACAO',
+        autorId,
+      );
       return jornada;
     });
   }
@@ -175,7 +187,12 @@ export class JornadasService {
   /** Decisão, correção e pagamento são serializados pelo mesmo lock dos eventos. */
   executarFluxo(id: string, comando: ComandoFluxo, autorId: string) {
     return this.banco.transaction(async (manager) => {
-      const perfil = ['AUTORIZACAO', 'REJEICAO'].includes(comando.acao)
+      const perfil = [
+        'AUTORIZACAO',
+        'REJEICAO',
+        'AUTORIZACAO_REALIZACAO',
+        'REJEICAO_REALIZACAO',
+      ].includes(comando.acao)
         ? 'ADMINISTRADOR'
         : 'RH';
       const autor = await manager.findOne(Usuario, {

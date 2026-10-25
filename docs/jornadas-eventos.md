@@ -1,6 +1,6 @@
 # Jornadas: eventos e cálculo
 
-> Regra vigente desde 22/10/2026: os eventos só poderão começar após a aprovação do ADM para realização. A [DEC-001](../../Memoria_Projeto/decisoes/DEC-001-DUPLA-APROVACAO.md) define essa aprovação inicial, separada da autorização de pagamento. Implementação pendente; este guia descreve o comportamento atual, que ainda não aplica a aprovação prévia.
+> Atualização de 24/10/2026: dupla aprovação implementada. A criação aguarda autorização de realização do ADM; entrada inicia a execução; pagamento exige outra decisão após conferência RH. Consulte o [fluxo completo](jornadas-aprovacoes.md) e aplique a migração no ambiente antes de executar os exemplos.
 
 Implementa RF06/RF07 e RN07–RN12, com histórico auditável na mesma transação.
 Usa o SQL existente, sem alterar tabelas. Veja também [criação e consulta](jornadas.md).
@@ -28,7 +28,7 @@ informado pelo cliente e não se usa a data de referência como horário de entr
 O fluxo é entrada → início do intervalo → fim do intervalo → saída.
 Também é permitido entrada → saída, sem intervalo.
 
-- Apenas jornadas EM_ANDAMENTO e sem saída aceitam eventos.
+- Entrada exige AUTORIZADA_PARA_REALIZACAO com autor/instante de decisão válidos e sem marcações; muda o status para EM_ANDAMENTO. Os demais eventos exigem EM_ANDAMENTO e sem saída, com autorização inicial ou identificação explícita de legado já iniciado.
 - Cada evento é registrado uma única vez. Há apenas um intervalo, conforme o SQL.
 - Intervalo e saída exigem entrada. Fim de intervalo exige início.
 - Não se pode sair com intervalo aberto nem iniciar outro intervalo após finalizá-lo.

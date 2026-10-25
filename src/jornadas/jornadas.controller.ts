@@ -56,6 +56,32 @@ export class JornadasController {
   ) {
     return this.jornadas.registrarEvento(id, 'ENTRADA', req.usuario.id);
   }
+  @Patch(':id/autorizar-realizacao')
+  @Perfis('ADMINISTRADOR')
+  autorizarRealizacao(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new EventoBodyPipe()) _body: void,
+  ) {
+    return this.jornadas.executarFluxo(
+      id,
+      { acao: 'AUTORIZACAO_REALIZACAO' },
+      req.usuario.id,
+    );
+  }
+  @Patch(':id/rejeitar-realizacao')
+  @Perfis('ADMINISTRADOR')
+  rejeitarRealizacao(
+    @Param('id', JornadaIdPipe) id: string,
+    @Req() req: RequestAutenticada,
+    @Body(new RejeicaoBodyPipe()) dto: RejeicaoDto,
+  ) {
+    return this.jornadas.executarFluxo(
+      id,
+      { acao: 'REJEICAO_REALIZACAO', ...dto },
+      req.usuario.id,
+    );
+  }
   @Patch(':id/inicio-intervalo')
   @Perfis('OPERACIONAL')
   inicioIntervalo(

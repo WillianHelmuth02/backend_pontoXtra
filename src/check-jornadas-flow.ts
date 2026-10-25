@@ -19,6 +19,7 @@ import { HistoricoJornada } from './jornadas/historico-jornada.entity.js';
  * Rollback não reverte contadores AUTO_INCREMENT: lacunas de IDs são normais.
  */
 async function checkFlow() {
+  process.env.PUSH_NOTIFICATIONS_ENABLED = 'false';
   const app = await NestFactory.createApplicationContext(AppModule, {
     logger: false,
     abortOnError: false,
@@ -98,7 +99,30 @@ async function checkFlow() {
     };
     let jornada = await service.criar(dto, operacional);
     createdIds.push({ entity: Jornada, id: jornada.id });
+    assert.equal(jornada.status, 'AGUARDANDO_AUTORIZACAO_REALIZACAO');
     await assert.rejects(service.criar(dto, operacional));
+    await assert.rejects(
+      service.registrarEvento(jornada.id, 'ENTRADA', operacional),
+    );
+    const pendentes: { tipo: string }[] = await manager.query(
+      'SELECT tipo FROM notificacoes WHERE jornada_id=? AND usuario_id=?',
+      [jornada.id, administrador],
+    );
+    assert.ok(pendentes.some((n) => n.tipo === 'REALIZACAO_PENDENTE'));
+    jornada = await service.executarFluxo(
+      jornada.id,
+      { acao: 'AUTORIZACAO_REALIZACAO' },
+      administrador,
+    );
+    const primeiraDecisao = jornada.realizacao_decidida_em!.getTime();
+    const apos = (horas: number) => new Date(primeiraDecisao + horas * 3600000);
+    await assert.rejects(
+      service.executarFluxo(
+        jornada.id,
+        { acao: 'PAGAMENTO', data_pagamento: '2026-10-24' },
+        rh,
+      ),
+    );
     jornada = await service.registrarEvento(jornada.id, 'ENTRADA', operacional);
     await assert.rejects(
       service.executarFluxo(
@@ -127,10 +151,10 @@ async function checkFlow() {
       {
         acao: 'CORRECAO',
         dados: {
-          entrada_em: new Date('2026-10-18T11:00:00Z'),
-          inicio_intervalo_em: new Date('2026-10-18T15:00:00Z'),
-          fim_intervalo_em: new Date('2026-10-18T16:00:00Z'),
-          saida_em: new Date('2026-10-18T20:00:00Z'),
+          entrada_em: apos(1),
+          inicio_intervalo_em: apos(5),
+          fim_intervalo_em: apos(6),
+          saida_em: apos(10),
         },
       },
       rh,
@@ -149,8 +173,34 @@ async function checkFlow() {
       rh,
     );
     assert.equal(jornada.status, 'PAGO');
+    assert.equal(jornada.realizacao_decidida_em!.getTime(), primeiraDecisao);
+    const avisos: { tipo: string }[] = await manager.query(
+      'SELECT tipo FROM notificacoes WHERE jornada_id=?',
+      [jornada.id],
+    );
+    for (const tipo of [
+      'REALIZACAO_PENDENTE',
+      'REALIZACAO_AUTORIZADA',
+      'CONFERENCIA_PENDENTE',
+      'PAGAMENTO_PENDENTE',
+      'PAGAMENTO_REJEITADO',
+      'PAGAMENTO_AUTORIZADO',
+    ])
+      assert.ok(
+        avisos.some((n) => n.tipo === tipo),
+        tipo,
+      );
+
     const aberta = await service.criar(dto, rh);
     createdIds.push({ entity: Jornada, id: aberta.id });
+    await service.executarFluxo(
+      aberta.id,
+      { acao: 'REJEICAO_REALIZACAO', justificativa: 'Replanejar escala' },
+      administrador,
+    );
+    await assert.rejects(
+      service.registrarEvento(aberta.id, 'ENTRADA', operacional),
+    );
     await service.executarFluxo(
       aberta.id,
       {
@@ -168,7 +218,7 @@ async function checkFlow() {
     createdIds.push({ entity: Jornada, id: nova.id });
     assert.equal(
       nova.status,
-      'EM_ANDAMENTO',
+      'AGUARDANDO_AUTORIZACAO_REALIZACAO',
       'Cancelamento libera nova jornada para o prestador',
     );
     for (const item of createdIds.filter((item) => item.entity === Jornada)) {
@@ -177,7 +227,7 @@ async function checkFlow() {
         createdIds.push({ entity: HistoricoJornada, id: evento.id });
     }
     console.log(
-      'MySQL real: criação, conflito, entrada/intervalo/saída, correção, conferência, rejeição, autorização, pagamento e cancelamento validados.',
+      'MySQL real: duas aprovações, bloqueios, rejeições, correção preservando primeira aprovação, avisos, execução, pagamento e cancelamento validados.',
     );
   } finally {
     try {

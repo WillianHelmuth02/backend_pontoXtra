@@ -27,6 +27,15 @@ async function migrate() {
     const novo = anterior.slice(0, -1) + ",'CANCELADO')";
     const coluna = rows[0];
     if (
+      coluna?.COLUMN_TYPE ===
+        novo.slice(0, -1) +
+          ",'AGUARDANDO_AUTORIZACAO_REALIZACAO','AUTORIZADA_PARA_REALIZACAO','REALIZACAO_REJEITADA')" &&
+      coluna.COLUMN_DEFAULT === 'AGUARDANDO_AUTORIZACAO_REALIZACAO'
+    ) {
+      console.log('Schema de dupla aprovação já inclui CANCELADO.');
+      return;
+    }
+    if (
       !coluna ||
       coluna.IS_NULLABLE !== 'NO' ||
       coluna.COLUMN_DEFAULT !== 'EM_ANDAMENTO'

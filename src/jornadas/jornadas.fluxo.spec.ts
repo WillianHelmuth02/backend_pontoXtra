@@ -12,6 +12,7 @@ import { Jornada, STATUS_JORNADA } from './jornada.entity.js';
 import type { StatusJornada } from './jornada.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import { HistoricoJornada } from './historico-jornada.entity.js';
+import { ESTADOS_ANTES_ENTRADA } from './jornadas.aprovacao.js';
 
 // Guard, HTTP e service reais, com persistência simulada. Não valida rollback MySQL.
 describe('Conferência, decisão, correção e pagamento', () => {
@@ -89,6 +90,10 @@ describe('Conferência, decisão, correção e pagamento', () => {
       valor_hora: '25.50',
       valor_calculado: '204.00',
       status: 'AGUARDANDO_CONFERENCIA',
+      realizacao_decidida_por: '9',
+      realizacao_decidida_em: new Date('2026-09-27T07:00:00Z'),
+      justificativa_rejeicao_realizacao: null,
+      legado_sem_aprovacao_previa: false,
       conferida_por: null,
       conferida_em: null,
       decidida_por: null,
@@ -242,7 +247,9 @@ describe('Conferência, decisão, correção e pagamento', () => {
     expect(repo.update).not.toHaveBeenCalled();
     expect(historico.save).not.toHaveBeenCalled();
   });
-  it.each(STATUS_JORNADA.filter((status) => status !== 'EM_ANDAMENTO'))(
+  it.each(
+    STATUS_JORNADA.filter((status) => !ESTADOS_ANTES_ENTRADA.includes(status)),
+  )(
     'criador não exclui jornada no status %s mesmo sem horários',
     async (status) => {
       perfil = 'OPERACIONAL';
@@ -278,13 +285,12 @@ describe('Conferência, decisão, correção e pagamento', () => {
     await patch('cancelar').send({ justificativa: 'Motivo' }).expect(409);
     expect(repo.update).not.toHaveBeenCalled();
   });
-  it.each(STATUS_JORNADA.filter((status) => status !== 'EM_ANDAMENTO'))(
-    'cancelamento recusa status %s',
-    async (status) => {
-      Object.assign(linha, { status, entrada_em: null, saida_em: null });
-      await patch('cancelar').send({ justificativa: 'Motivo' }).expect(409);
-    },
-  );
+  it.each(
+    STATUS_JORNADA.filter((status) => !ESTADOS_ANTES_ENTRADA.includes(status)),
+  )('cancelamento recusa status %s', async (status) => {
+    Object.assign(linha, { status, entrada_em: null, saida_em: null });
+    await patch('cancelar').send({ justificativa: 'Motivo' }).expect(409);
+  });
   it.each([
     {},
     { justificativa: '' },

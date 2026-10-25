@@ -2,7 +2,7 @@
 
 > Registros na lixeira são excluídos do relatório e dos totais por `excluida_em IS NULL`. Restaurar devolve a jornada como CANCELADO às consultas normais. Excluir definitivamente remove a jornada e seu histórico; veja [lixeira](jornadas-lixeira.md).
 
-> A [DEC-001 de 22/10/2026](../../Memoria_Projeto/decisoes/DEC-001-DUPLA-APROVACAO.md) exige distinguir autorização da realização e autorização do pagamento. Implementação pendente: as rotas e os totais descritos neste guia ainda representam os estados atuais. Revisar filtros, rótulos e agrupamentos ao implantar as duas aprovações.
+> Atualização de 24/10/2026: dupla aprovação implementada. A criação aguarda autorização de realização do ADM; entrada inicia a execução; pagamento exige outra decisão após conferência RH. Consulte o [fluxo completo](jornadas-aprovacoes.md) e aplique a migração no ambiente antes de executar os exemplos.
 
 Implementa RF15 e RF16 com consultas REST JSON somente leitura. Não modifica
 dados nem recalcula jornadas. Não exige novas tabelas. As duas rotas usam token

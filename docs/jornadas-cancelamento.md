@@ -2,7 +2,7 @@
 
 > Evolução posterior em 22/10/2026: a ação deste guia se chama Cancelar jornada. A [lixeira](jornadas-lixeira.md) oferece Excluir selecionadas, restaurar como CANCELADO e DELETE específico para remover fisicamente jornada e histórico após confirmação. Portanto, a preservação do histórico descrita abaixo dura enquanto não houver exclusão definitiva, conforme [DEC-003](../../Memoria_Projeto/decisoes/DEC-003-LIXEIRA-E-EXCLUSAO-DEFINITIVA.md).
 
-> A [DEC-001 de 22/10/2026](../../Memoria_Projeto/decisoes/DEC-001-DUPLA-APROVACAO.md) exige aprovação prévia da realização e uma segunda aprovação de pagamento. Essa mudança ainda não foi implementada. O cancelamento abaixo descreve o fluxo atual; sua disponibilidade nos novos estados de planejamento/autorização deve ser definida antes da implementação.
+> Atualização de 24/10/2026: dupla aprovação implementada. A criação aguarda autorização de realização do ADM; entrada inicia a execução; pagamento exige outra decisão após conferência RH. Consulte o [fluxo completo](jornadas-aprovacoes.md) e aplique a migração no ambiente antes de executar os exemplos.
 
 Extensão autorizada para completar a exclusão lógica no CRUD das jornadas.
 Este endpoint de cancelamento não apaga fisicamente nem altera histórico existente. A purga é uma operação distinta na lixeira.
@@ -16,7 +16,7 @@ Este endpoint de cancelamento não apaga fisicamente nem altera histórico exist
 ```
 
 A justificativa tem de 1 a 1000 caracteres após trim, sem campos adicionais.
-Somente EM_ANDAMENTO sem entrada, início/fim de intervalo ou saída pode ser
+Somente jornadas anteriores à entrada (pendente de realização, realização autorizada/rejeitada ou EM_ANDAMENTO legado), sem entrada, início/fim de intervalo ou saída, podem ser
 cancelada. O resultado é CANCELADO, terminal. Usuário ativo e autoria são
 revalidados dentro da transação, após o lock de escrita na jornada. RH mantém
 a permissão administrativa de cancelar jornadas de outros criadores. Operacional
