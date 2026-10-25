@@ -14,6 +14,7 @@ import {
 } from 'typeorm';
 import type { FindOptionsWhere } from 'typeorm';
 import { Jornada } from './jornada.entity.js';
+import { avisarJornada } from '../notificacoes/avisos.js';
 import { HistoricoJornada } from './historico-jornada.entity.js';
 import { Prestador } from '../prestadores/prestador.entity.js';
 import { Funcao } from '../funcoes/funcao.entity.js';
@@ -166,6 +167,7 @@ export class JornadasService {
           dados_novos: snapshotEventos(atualizada),
         }),
       );
+      await avisarJornada(manager, atualizada, evento, autorId);
       return atualizada;
     });
   }
@@ -239,6 +241,7 @@ export class JornadasService {
           },
         }),
       );
+      await avisarJornada(manager, atualizada, comando.acao, autorId);
       return atualizada;
     });
   }

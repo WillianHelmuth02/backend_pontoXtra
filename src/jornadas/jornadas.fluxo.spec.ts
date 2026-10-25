@@ -22,7 +22,12 @@ describe('Conferência, decisão, correção e pagamento', () => {
   const auth = { autenticar: vi.fn() };
   const repo = { update: vi.fn(), findOneByOrFail: vi.fn() };
   const historico = { create: vi.fn(), save: vi.fn() };
-  const manager = { findOne: vi.fn(), query: vi.fn(), getRepository: vi.fn() };
+  const manager = {
+    find: vi.fn().mockResolvedValue([]),
+    findOne: vi.fn(),
+    query: vi.fn(),
+    getRepository: vi.fn(),
+  };
   const banco = { transaction: vi.fn(), getRepository: vi.fn() };
   const rotas = ['conferir', 'autorizar', 'rejeitar', 'corrigir', 'pagar'];
   const token = 't'.repeat(43);
@@ -68,6 +73,7 @@ describe('Conferência, decisão, correção e pagamento', () => {
   });
   beforeEach(() => {
     vi.resetAllMocks();
+    manager.find.mockResolvedValue([]);
     perfil = 'RH';
     linha = Object.assign(new Jornada(), {
       id: '1',

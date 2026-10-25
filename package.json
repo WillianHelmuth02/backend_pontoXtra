@@ -7,6 +7,8 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
+    "db:notificacoes": "npm run build && node dist/migrate-notificacoes.js",
+    "db:test-notificacoes": "npm run build && node dist/check-notificacoes.js",
     "build": "nest build",
     "db:check": "npm run build && node dist/check-database.js",
     "db:cancelamento": "npm run build && node dist/migrate-cancelamento.js",

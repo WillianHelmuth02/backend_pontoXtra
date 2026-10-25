@@ -22,7 +22,12 @@ describe('Jornadas: eventos HTTP', () => {
   const auth = { autenticar: vi.fn() };
   const repo = { update: vi.fn(), findOneByOrFail: vi.fn() };
   const historico = { create: vi.fn(), save: vi.fn() };
-  const manager = { findOne: vi.fn(), getRepository: vi.fn(), query: vi.fn() };
+  const manager = {
+    find: vi.fn().mockResolvedValue([]),
+    findOne: vi.fn(),
+    getRepository: vi.fn(),
+    query: vi.fn(),
+  };
   const banco = { transaction: vi.fn(), getRepository: vi.fn() };
   const rotas = ['entrada', 'inicio-intervalo', 'fim-intervalo', 'saida'];
   const token = 't'.repeat(43);
@@ -46,6 +51,7 @@ describe('Jornadas: eventos HTTP', () => {
   });
   beforeEach(() => {
     vi.resetAllMocks();
+    manager.find.mockResolvedValue([]);
     linha = Object.assign(new Jornada(), {
       id: '1',
       prestador_id: '2',
