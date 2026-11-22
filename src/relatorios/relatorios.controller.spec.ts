@@ -24,6 +24,7 @@ describe('Relatórios e totais', () => {
     offset: vi.fn(),
     limit: vi.fn(),
     groupBy: vi.fn(),
+    addGroupBy: vi.fn(),
     getRawMany: vi.fn(),
   };
   const repo = { createQueryBuilder: vi.fn() };
@@ -57,7 +58,7 @@ describe('Relatórios e totais', () => {
   });
   beforeEach(() => {
     vi.resetAllMocks();
-    auth.autenticar.mockResolvedValue({ id: '1', perfil: 'RH', ativo: true });
+    auth.autenticar.mockResolvedValue({ id: '1', perfil: 'ADMINISTRADOR', ativo: true });
     for (const [nome, mock] of Object.entries(query))
       if (nome !== 'getRawMany') mock.mockReturnValue(query);
     query.getRawMany.mockResolvedValue([]);
@@ -75,8 +76,16 @@ describe('Relatórios e totais', () => {
     'permite consultas ao perfil %s',
     async (perfil) => {
       auth.autenticar.mockResolvedValue({ id: '1', perfil, ativo: true });
-      await get('/relatorios/jornadas').expect(200);
-      await get('/relatorios/totais').expect(200);
+      const esperado = perfil === 'ADMINISTRADOR' ? 200 : 403;
+      for (const rota of ['jornadas', 'totais', 'distribuicoes'])
+        await get('/relatorios/' + rota).expect(esperado);
+      await get('/relatorios/pendencias-rh').expect(perfil === 'RH' ? 200 : 403);
+      vi.clearAllMocks();
+      await get('/relatorios/minhas?busca=ana&setor_id=2').expect(200);
+      expect(query.andWhere).toHaveBeenCalledWith('j.criada_por = :criador', { criador: '1' });
+      expect(query.andWhere).toHaveBeenCalledWith('j.setor_id = :setor_id', { setor_id: '2' });
+      expect(query.andWhere).toHaveBeenCalledWith('LOCATE(:busca, p.nome) > 0', { busca: 'ana' });
+      expect(query.addSelect.mock.calls.flat().join(' ')).not.toMatch(/valor_hora|valor_calculado/);
     },
   );
   it('retorna resumo com nome, IDs exatos e duração HH:MM', async () => {

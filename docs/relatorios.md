@@ -1,15 +1,8 @@
 # Relatórios e totais
 
-Revisão de 28/10/2026: interface /relatorios disponível para Operacional/RH/ADM, com período, prestador, dez status, paginação e totais do conjunto completo. [Guia frontend](../../front/docs/relatorios.md). [Inventário da API](api-cobertura.md). Não houve mudança no contrato backend ou schema nesta entrega.
+O painel administrativo usa jornadas, totais e distribuicoes. As três rotas exigem ADMINISTRADOR. GET /relatorios/minhas identifica o criador pelo token e retorna registros paginados com data, setor, prestador, horas e status. GET /relatorios/pendencias-rh entrega ao RH contagens das filas de trabalho. Todas excluem jornadas na lixeira.
 
-> Registros na lixeira são excluídos do relatório e dos totais por `excluida_em IS NULL`. Restaurar devolve a jornada como CANCELADO às consultas normais. Excluir definitivamente remove a jornada e seu histórico; veja [lixeira](jornadas-lixeira.md).
-
-> Atualização de 24/10/2026: dupla aprovação implementada. A criação aguarda autorização de realização do ADM; entrada inicia a execução; pagamento exige outra decisão após conferência RH. Consulte o [fluxo completo](jornadas-aprovacoes.md) e aplique a migração no ambiente antes de executar os exemplos.
-
-Implementa RF15 e RF16 com consultas REST JSON somente leitura. Não modifica
-dados nem recalcula jornadas. Não exige novas tabelas. As duas rotas usam token
-Bearer e permitem OPERACIONAL, RH e ADMINISTRADOR, seguindo o acesso atual às
-consultas de jornadas. Não há filtro automático por autor.
+GET /relatorios/distribuicoes agrega o conjunto filtrado por setor e por mês da jornada. A consulta pessoal e as três rotas administrativas aceitam busca por trecho do nome do prestador (até 120 caracteres) e setor_id, além dos filtros abaixo.
 
 ## Filtros comuns
 

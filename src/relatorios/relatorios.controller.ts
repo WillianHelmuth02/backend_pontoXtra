@@ -1,13 +1,11 @@
-import { Controller, Get, Inject, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Query, Req } from '@nestjs/common';
 import { Perfis } from '../auth/acesso.js';
-import { JornadasQueryPipe } from '../jornadas/jornadas.validation.js';
-import type { ConsultarJornadasDto } from '../jornadas/jornadas.validation.js';
-import { RelatorioQueryPipe } from './relatorios.validation.js';
-import type { RelatorioQueryDto } from './relatorios.validation.js';
+import type { RequestAutenticada } from '../auth/acesso.js';
+import { FiltrosRelatorioPipe, RelatorioQueryPipe } from './relatorios.validation.js';
+import type { FiltrosRelatorio, RelatorioQueryDto } from './relatorios.validation.js';
 import { RelatoriosService } from './relatorios.service.js';
 
-/** RF15/RF16: segue as permissões de leitura das jornadas, sem expor contatos/documentos. */
-@Perfis('OPERACIONAL', 'RH', 'ADMINISTRADOR')
+@Perfis('ADMINISTRADOR')
 @Controller('relatorios')
 export class RelatoriosController {
   constructor(
@@ -18,7 +16,23 @@ export class RelatoriosController {
     return this.relatorios.jornadas(dto);
   }
   @Get('totais')
-  totais(@Query(new JornadasQueryPipe()) dto: ConsultarJornadasDto) {
+  totais(@Query(new FiltrosRelatorioPipe()) dto: FiltrosRelatorio) {
     return this.relatorios.totais(dto);
+  }
+  @Perfis('RH')
+  @Get('pendencias-rh')
+  pendenciasRh() {
+    return this.relatorios.pendenciasRh();
+  }
+
+  @Get('distribuicoes')
+  distribuicoes(@Query(new FiltrosRelatorioPipe()) dto: FiltrosRelatorio) {
+    return this.relatorios.distribuicoes(dto);
+  }
+
+  @Perfis('OPERACIONAL', 'RH', 'ADMINISTRADOR')
+  @Get('minhas')
+  minhas(@Query(new RelatorioQueryPipe()) dto: RelatorioQueryDto, @Req() req: RequestAutenticada) {
+    return this.relatorios.jornadas(dto, req.usuario.id);
   }
 }

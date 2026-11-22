@@ -4,8 +4,8 @@ import { DataSource } from 'typeorm';
 import { Jornada, STATUS_JORNADA } from '../jornadas/jornada.entity.js';
 import type { StatusJornada } from '../jornadas/jornada.entity.js';
 import { Prestador } from '../prestadores/prestador.entity.js';
-import type { ConsultarJornadasDto } from '../jornadas/jornadas.validation.js';
-import type { RelatorioQueryDto } from './relatorios.validation.js';
+import { Setor } from '../setores/setor.entity.js';
+import type { FiltrosRelatorio, RelatorioQueryDto } from './relatorios.validation.js';
 
 interface LinhaRelatorio {
   id: string;
@@ -43,10 +43,15 @@ function dinheiro(valor: bigint): string {
 export class RelatoriosService {
   constructor(@InjectDataSource() private readonly banco: DataSource) {}
 
-  private consulta(dto: ConsultarJornadasDto) {
+  private consulta(dto: FiltrosRelatorio) {
     const query = this.banco.getRepository(Jornada).createQueryBuilder('j');
     query.andWhere('j.excluida_em IS NULL');
     // Valores sempre parametrizados. Não há concatenação de filtros em SQL.
+    query.leftJoin(Prestador, 'p', 'p.id = j.prestador_id');
+    if (dto.busca)
+      query.andWhere('LOCATE(:busca, p.nome) > 0', { busca: dto.busca });
+    if (dto.setor_id)
+      query.andWhere('j.setor_id = :setor_id', { setor_id: dto.setor_id });
     if (dto.prestador_id)
       query.andWhere('j.prestador_id = :prestador_id', {
         prestador_id: dto.prestador_id,
@@ -62,17 +67,23 @@ export class RelatoriosService {
     return query;
   }
 
-  async jornadas(dto: RelatorioQueryDto) {
-    const linhas = await this.consulta(dto)
-      .leftJoin(Prestador, 'p', 'p.id = j.prestador_id')
+  async jornadas(dto: RelatorioQueryDto, criador?: string) {
+    const query = this.consulta(dto)
+      .leftJoin(Setor, 's', 's.id = j.setor_id')
       .select('CAST(j.id AS CHAR)', 'id')
       .addSelect('CAST(j.prestador_id AS CHAR)', 'prestador_id')
       .addSelect('p.nome', 'prestador_nome')
+      .addSelect('s.nome', 'setor_nome')
       .addSelect("DATE_FORMAT(j.data_jornada, '%Y-%m-%d')", 'data_jornada')
       .addSelect('j.minutos_trabalhados', 'minutos_trabalhados')
-      .addSelect('CAST(j.valor_hora AS CHAR)', 'valor_hora')
-      .addSelect('CAST(j.valor_calculado AS CHAR)', 'valor_calculado')
-      .addSelect('j.status', 'status')
+      .addSelect('j.status', 'status');
+    if (criador !== undefined) {
+      query.andWhere('j.criada_por = :criador', { criador });
+    } else {
+      query.addSelect('CAST(j.valor_hora AS CHAR)', 'valor_hora')
+        .addSelect('CAST(j.valor_calculado AS CHAR)', 'valor_calculado');
+    }
+    const linhas = await query
       .orderBy('j.data_jornada', 'DESC')
       .addOrderBy('j.id', 'DESC')
       .offset((dto.pagina - 1) * dto.limite)
@@ -93,7 +104,32 @@ export class RelatoriosService {
     };
   }
 
-  async totais(dto: ConsultarJornadasDto) {
+  async pendenciasRh() {
+    const status = ['AGUARDANDO_AUTORIZACAO_REALIZACAO', 'REALIZACAO_REJEITADA', 'AGUARDANDO_CONFERENCIA', 'REJEITADO', 'AUTORIZADO'];
+    const por_status = await this.banco.getRepository(Jornada).createQueryBuilder('j')
+      .select('j.status', 'status').addSelect('CAST(COUNT(*) AS CHAR)', 'quantidade')
+      .andWhere('j.excluida_em IS NULL').andWhere('j.status IN (:...status)', { status })
+      .groupBy('j.status').getRawMany();
+    return { por_status };
+  }
+
+  async distribuicoes(dto: FiltrosRelatorio) {
+    const setores = this.consulta(dto)
+      .leftJoin(Setor, 's', 's.id = j.setor_id')
+      .select('CAST(j.setor_id AS CHAR)', 'id')
+      .addSelect('s.nome', 'nome')
+      .addSelect('CAST(COUNT(*) AS CHAR)', 'quantidade')
+      .groupBy('j.setor_id').addGroupBy('s.nome')
+      .orderBy('COUNT(*)', 'DESC').addOrderBy('s.nome', 'ASC');
+    const mes = "DATE_FORMAT(j.data_jornada, '%Y-%m')";
+    const meses = this.consulta(dto).select(mes, 'mes')
+      .addSelect('CAST(COUNT(*) AS CHAR)', 'quantidade')
+      .groupBy(mes).orderBy(mes, 'DESC');
+    const [por_setor, por_mes] = await Promise.all([setores.getRawMany(), meses.getRawMany()]);
+    return { por_setor, por_mes };
+  }
+
+  async totais(dto: FiltrosRelatorio) {
     const grupos = await this.consulta(dto)
       .select('j.status', 'status')
       .addSelect('CAST(COUNT(*) AS CHAR)', 'quantidade')

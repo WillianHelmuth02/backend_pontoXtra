@@ -1,9 +1,32 @@
 import { BadRequestException } from '@nestjs/common';
 import type { PipeTransform } from '@nestjs/common';
-import { JornadasQueryPipe } from '../jornadas/jornadas.validation.js';
+import { JornadaIdPipe, JornadasQueryPipe } from '../jornadas/jornadas.validation.js';
 import type { ConsultarJornadasDto } from '../jornadas/jornadas.validation.js';
 
-export interface RelatorioQueryDto extends ConsultarJornadasDto {
+export interface FiltrosRelatorio extends ConsultarJornadasDto {
+  setor_id?: string;
+  busca?: string;
+}
+
+export class FiltrosRelatorioPipe implements PipeTransform {
+  transform(value: unknown): FiltrosRelatorio {
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+      throw new BadRequestException('Filtros inválidos.');
+    const { setor_id, busca, ...base } = value as Record<string, unknown>;
+    const dto: FiltrosRelatorio = new JornadasQueryPipe().transform(base);
+    if (setor_id !== undefined) {
+      if (typeof setor_id !== 'string') throw new BadRequestException('Setor inválido.');
+      dto.setor_id = new JornadaIdPipe().transform(setor_id);
+    }
+    if (busca !== undefined) {
+      if (typeof busca !== 'string' || busca.length > 120) throw new BadRequestException('Pesquisa inválida.');
+      dto.busca = busca.trim();
+    }
+    return dto;
+  }
+}
+
+export interface RelatorioQueryDto extends FiltrosRelatorio {
   pagina: number;
   limite: number;
 }
@@ -27,7 +50,7 @@ export class RelatorioQueryPipe implements PipeTransform {
       return Number(valor);
     };
     return {
-      ...new JornadasQueryPipe().transform(filtros),
+      ...new FiltrosRelatorioPipe().transform(filtros),
       pagina: inteiro(pagina, 1, 1000000),
       limite: inteiro(limite, 50, 100),
     };

@@ -53,8 +53,11 @@ Controllers são a fonte das rotas; guard global exige sessão, exceto GET / e P
 | POST /jornadas/lixeira/enviar | Mesmo escopo, canceladas elegíveis | /jornadas: seleção |
 | POST /jornadas/lixeira/restaurar | Mesmo escopo, lote | /lixeira |
 | DELETE /jornadas/lixeira | Mesmo escopo, confirmação e lote | /lixeira |
-| GET /relatorios/jornadas | Três perfis, filtros e paginação | /relatorios |
-| GET /relatorios/totais | Três perfis, filtros sem paginação | /relatorios e painel |
+| GET /relatorios/jornadas | ADM, filtros e paginação | /relatorios |
+| GET /relatorios/totais | ADM, consolidados | /relatorios e painel ADM |
+| GET /relatorios/distribuicoes | ADM, volume por setor e mês | /relatorios |
+| GET /relatorios/minhas | Três perfis, jornadas do criador | /relatorios |
+| GET /relatorios/pendencias-rh | RH, contagens para a fila de trabalho | /session |
 | GET /notificacoes | Próprio destinatário | /notificacoes e contador |
 | PATCH /notificacoes/:id/lida | Próprio destinatário | /notificacoes |
 | POST /notificacoes/dispositivo | Próprio usuário, token de instalação | Suporte push nativo |
