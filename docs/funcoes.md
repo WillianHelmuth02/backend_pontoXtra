@@ -1,5 +1,7 @@
 # Módulo de funções
 
+Revisão de 28/10/2026: manutenção RH disponível em /funcoes com busca, filtros, criação, edição e desativação/reativação. [Guia frontend](../../front/docs/cadastros-rh.md), [cobertura atual da API](api-cobertura.md). Alterar preço padrão não altera jornadas existentes.
+
 Implementa a parte de funções e valor por hora do RF04, seguindo o módulo de
 setores. Usa a tabela `funcoes` definida em `../BD/pontoxtra.sql`. O módulo não
 cria nem altera tabelas: a sincronização automática permanece desativada.

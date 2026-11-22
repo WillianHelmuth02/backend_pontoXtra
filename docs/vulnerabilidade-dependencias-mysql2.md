@@ -1,5 +1,7 @@
 # Alertas de vulnerabilidade após instalar o mysql2
 
+> Nota de 28/10/2026: relato histórico de instalação e investigação anterior, preservado para rastreabilidade. Não é auditoria atual de dependências; esta revisão não executou npm audit nem comprova ausência de vulnerabilidades. Execução e arquitetura vigentes no [README](../README.md).
+
 ## Problema
 
 Ao instalar a integração do NestJS com o MySQL, o npm apresentou alertas de vulnerabilidade:

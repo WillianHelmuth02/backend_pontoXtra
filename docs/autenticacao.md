@@ -2,7 +2,7 @@
 
 Implementação backend de usuários ativos, login/logout, tokens com expiração e
 perfis OPERACIONAL, RH e ADMINISTRADOR. Usa a tabela `usuarios` já existente no
-SQL. Não há cadastro público, senha padrão, frontend ou alteração automática do banco.
+SQL. Não há cadastro público, senha padrão ou alteração automática do banco. Frontend existente: /login, /logout e gestão ADM em /usuarios; [guia da tela](../../front/docs/usuarios-adm.md).
 
 ## Permissões atuais
 

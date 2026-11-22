@@ -1,5 +1,7 @@
 # Relatórios e totais
 
+Revisão de 28/10/2026: interface /relatorios disponível para Operacional/RH/ADM, com período, prestador, dez status, paginação e totais do conjunto completo. [Guia frontend](../../front/docs/relatorios.md). [Inventário da API](api-cobertura.md). Não houve mudança no contrato backend ou schema nesta entrega.
+
 > Registros na lixeira são excluídos do relatório e dos totais por `excluida_em IS NULL`. Restaurar devolve a jornada como CANCELADO às consultas normais. Excluir definitivamente remove a jornada e seu histórico; veja [lixeira](jornadas-lixeira.md).
 
 > Atualização de 24/10/2026: dupla aprovação implementada. A criação aguarda autorização de realização do ADM; entrada inicia a execução; pagamento exige outra decisão após conferência RH. Consulte o [fluxo completo](jornadas-aprovacoes.md) e aplique a migração no ambiente antes de executar os exemplos.
@@ -14,7 +16,7 @@ consultas de jornadas. Não há filtro automático por autor.
 - `data_inicio` e `data_fim`: período inclusivo de `data_jornada`, não de criação
   ou pagamento. Aceita um limite só ou nenhum; início não pode ser posterior ao fim.
 - `prestador_id`: string BIGINT positiva, sem zeros à esquerda.
-- `status`: um dos seis status de jornada; opcional.
+- `status`: um dos dez estados de jornada (inclui pendência/autorização/rejeição da realização e CANCELADO); opcional. Nomes exatos em [aprovações](jornadas-aprovacoes.md).
 
 Filtros podem ser combinados. Datas seguem YYYY-MM-DD. Valores inválidos, parâmetros
 desconhecidos ou repetidos retornam 400. Filtros são parametrizados nas consultas SQL.
@@ -61,7 +63,7 @@ dados entre requisições; não é uma exportação congelada.
 
 ## GET /relatorios/totais
 
-Retorna `geral` e `por_status`, com os seis status sempre presentes, mesmo zerados.
+Retorna `geral` e `por_status`, com os dez status sempre presentes, mesmo zerados.
 Cada grupo contém:
 
 | Campo               | Significado                                |
@@ -105,8 +107,7 @@ não permitido 403. Prestador inexistente produz resultado vazio, não 404.
 
 Execute `npm.cmd test -- src/relatorios`. Os testes usam HTTP, guard e service
 reais com SQL simulado: verificam filtros, paginação, nulos, totais zerados e
-precisão acima do limite de number. A execução das consultas agregadas no MySQL
-real ainda precisa de validação de integração. Não há exportação CSV/PDF nesta etapa.
+precisão acima do limite de number. Há evidência histórica de execução das consultas no MySQL e integração de lixeira/fluxo com rollback, mas a reconciliação integral do relatório visual com uma massa conhecida ainda pertence à homologação. Nesta revisão o MySQL foi inspecionado somente por metadados. Não há exportação CSV/PDF nesta etapa.
 
 Código em `src/relatorios`: controller recebe as consultas, pipes validam os
 filtros e o service seleciona somente as colunas necessárias e agrega os valores.

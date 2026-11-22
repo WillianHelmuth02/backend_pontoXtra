@@ -1,5 +1,7 @@
 # Módulo de setores
 
+Revisão de 28/10/2026: manutenção RH disponível em /setores com busca, filtros, criação, edição e desativação/reativação. [Guia frontend](../../front/docs/cadastros-rh.md), [cobertura atual da API](api-cobertura.md). Remoção é lógica para preservar vínculos.
+
 Implementa o cadastro previsto no RF04, usando a tabela existente `setores`.
 Não cria nem altera tabelas: `synchronize`, `migrationsRun` e `dropSchema` permanecem desativados.
 

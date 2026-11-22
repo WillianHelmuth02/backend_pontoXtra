@@ -17,6 +17,7 @@ async function bootstrap() {
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
-  await app.listen(process.env.PORT ?? 3000);
+  // O aparelho precisa alcançar a API pela rede, além do loopback do PC.
+  await app.listen(config.get<string>('PORT', '3000'), config.get<string>('HOST', '0.0.0.0'));
 }
 await bootstrap();

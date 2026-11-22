@@ -1,5 +1,7 @@
 # Duas aprovações do Administrador
 
+> Revisão de 28/10/2026: dupla aprovação preservada; cadastros RH, gestão de contas ADM e relatórios já têm frontend. [Estado atual](../../Memoria_Projeto/02_ESTADO_ATUAL.md), [fluxo consolidado](../../Documentos/VISAO_GERAL_ATUAL.md). Evidências de MySQL abaixo mantêm suas datas originais.
+
 Implementação de 24/10/2026 da DEC-001. Uma autorização permite realizar o serviço; outra autoriza registrar seu pagamento. Aprovar a realização nunca libera pagamento antecipado.
 
 ## Fluxo e ações

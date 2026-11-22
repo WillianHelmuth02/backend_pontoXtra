@@ -1,5 +1,7 @@
 # Jornadas: criação, consulta, eventos e cálculo
 
+> Revisão de 28/10/2026: módulo integrado às telas de jornada, aos quatro cadastros e ao novo /relatorios. Os dez estados e as decisões independentes continuam vigentes. Fluxo consolidado em [visão geral](../../Documentos/VISAO_GERAL_ATUAL.md) e [especificação atual](../../Documentos/ESPECIFICACAO_ATUAL.md). Homologação manual/Android pendente.
+
 > Consulta normal e detalhes excluem registros enviados à [lixeira](jornadas-lixeira.md). Somente canceladas sem marcações podem ser enviadas/restauradas/purgadas; exclusão definitiva remove também o histórico vinculado.
 
 > Atualização de 24/10/2026: dupla aprovação implementada. A criação aguarda autorização de realização do ADM; entrada inicia a execução; pagamento exige outra decisão após conferência RH. Consulte o [fluxo completo](jornadas-aprovacoes.md) e aplique a migração no ambiente antes de executar os exemplos.
@@ -83,9 +85,10 @@ aberta, pois essa restrição não existe no SQL atual.
 Filtros opcionais podem ser combinados:
 
 - `prestador_id`: ID do prestador.
-- `status`: EM_ANDAMENTO, AGUARDANDO_CONFERENCIA, AGUARDANDO_AUTORIZACAO,
-  AUTORIZADO, REJEITADO, PAGO, CANCELADO, AGUARDANDO_AUTORIZACAO_REALIZACAO,
-  AUTORIZADA_PARA_REALIZACAO ou REALIZACAO_REJEITADA. Os três estados antigos de autorização/rejeição se referem ao pagamento.
+- `status`: AGUARDANDO_AUTORIZACAO_REALIZACAO, AUTORIZADA_PARA_REALIZACAO,
+  REALIZACAO_REJEITADA, EM_ANDAMENTO, AGUARDANDO_CONFERENCIA,
+  AGUARDANDO_AUTORIZACAO, AUTORIZADO, REJEITADO, PAGO ou CANCELADO.
+  AGUARDANDO_AUTORIZACAO, AUTORIZADO e REJEITADO se referem ao pagamento.
 - `data_inicio` e `data_fim`: limites inclusivos da data de referência, não da
   data de criação. Aceita apenas um limite; quando ambos existem, início ≤ fim.
 

@@ -1,5 +1,7 @@
 # Notificações do PontoXtra
 
+> Revisão de 28/10/2026: suporte frontend atual em Expo SDK 58; banco inspecionado com as três tabelas de notificações e FKs. Avisos das duas aprovações implementados. Não há console administrativo de entregas; worker é interno. Push em aparelho continua sem homologação. [Estado vigente](../../Memoria_Projeto/02_ESTADO_ATUAL.md).
+
 Entrega de 23/10/2026: avisos internos e suporte Android a Expo Push. Atualização de 24/10/2026: [duas aprovações implementadas](jornadas-aprovacoes.md), com avisos também na criação pendente e na decisão de realização.
 
 ## Eventos conectados
@@ -49,3 +51,8 @@ Usar contas/aparelhos de teste para Operacional, RH e ADM. Encerrar jornada, con
 Validação automatizada: suíte backend inclui HTTP com guard real e banco simulado; worker usa fetch simulado. db:test-notificacoes usa MySQL real com fixtures em transação e rollback, sem envio push. Frontend scripts/test-push.cjs usa SDK simulado. Nenhum deles comprova recebimento físico.
 
 Fontes oficiais: [Expo SDK 57 Notifications](https://docs.expo.dev/versions/v57.0.0/sdk/notifications/), [envio, tickets e recibos](https://docs.expo.dev/push-notifications/sending-notifications/), [credenciais FCM V1](https://docs.expo.dev/push-notifications/fcm-credentials/).
+
+## Homologação inicial em aparelho — 28/10/2026
+
+Worker habilitado no .env local; envio aceito pela Expo, usuário confirmou recebimento nativo com som ou vibração em um aparelho/evento. Código existente e APK instalado atenderam ao caso. Continuam pendentes demais cenários de aparelhos/perfis/estados e troca de conta. Ver ../../Memoria_Projeto/08_ANDROID_REDE_LOCAL.md.
+

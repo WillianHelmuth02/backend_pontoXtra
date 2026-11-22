@@ -117,6 +117,8 @@ export class JornadasService {
             funcao_id: jornada.funcao_id,
             setor_id: jornada.setor_id,
             data_jornada: jornada.data_jornada,
+            chegada_prevista: jornada.chegada_prevista,
+            saida_prevista: jornada.saida_prevista,
             valor_hora: jornada.valor_hora,
             status: jornada.status,
             criada_por: autorId,

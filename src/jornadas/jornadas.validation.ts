@@ -8,6 +8,8 @@ export interface CriarJornadaDto {
   funcao_id: string;
   setor_id: string;
   data_jornada: string;
+  chegada_prevista?: string;
+  saida_prevista?: string;
 }
 export interface ConsultarJornadasDto {
   prestador_id?: string;
@@ -55,6 +57,12 @@ export function validarData(value: unknown): string {
   return value;
 }
 
+export function validarHoraPrevista(value: unknown): string {
+  if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value))
+    throw new BadRequestException('Horário previsto deve estar no formato HH:mm.');
+  return value;
+}
+
 /** O cliente não escolhe autor, valor por hora, status, eventos ou totais. */
 export class JornadaBodyPipe implements PipeTransform {
   transform(value: unknown): CriarJornadaDto {
@@ -63,12 +71,16 @@ export class JornadaBodyPipe implements PipeTransform {
       'funcao_id',
       'setor_id',
       'data_jornada',
+      'chegada_prevista',
+      'saida_prevista',
     ]);
     return {
       prestador_id: validarId(body.prestador_id),
       funcao_id: validarId(body.funcao_id),
       setor_id: validarId(body.setor_id),
       data_jornada: validarData(body.data_jornada),
+      chegada_prevista: validarHoraPrevista(body.chegada_prevista),
+      saida_prevista: validarHoraPrevista(body.saida_prevista),
     };
   }
 }

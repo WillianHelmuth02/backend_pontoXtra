@@ -1,5 +1,7 @@
 # Módulo de prestadores
 
+Revisão de 28/10/2026: manutenção RH disponível em /prestadores, busca nome/documento, filtros, cadastro/edição e desativação/reativação. [Guia frontend](../../front/docs/cadastros-rh.md). Contatos apagados no formulário enviam null; documento mantém zeros/pontuação e unicidade global, inclusive inativos.
+
 Implementa o cadastro do RF03 usando a tabela `prestadores` de
 `../BD/pontoxtra.sql`, seguindo a organização de setores e funções.
 O módulo não cria ou modifica tabelas. Todas as rotas exigem token Bearer;

@@ -14,6 +14,7 @@
     "db:check": "npm run build && node dist/check-database.js",
     "db:cancelamento": "npm run build && node dist/migrate-cancelamento.js",
     "db:lixeira": "npm run build && node dist/migrate-lixeira.js",
+    "db:horarios-previstos": "npm run build && node dist/migrate-horarios-previstos.js",
     "db:test-lixeira": "npm run build && node dist/check-lixeira-flow.js",
     "db:test-jornadas": "npm run build && node dist/check-jornadas-flow.js",
     "admin:criar": "npm run build && node dist/criar-admin.js",

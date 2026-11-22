@@ -28,6 +28,10 @@ export class Jornada {
   // DATE é string YYYY-MM-DD, sem conversão de fuso horário.
   @Column({ type: 'date' })
   data_jornada!: string;
+  @Column({ type: 'time', nullable: true })
+  chegada_prevista!: string | null;
+  @Column({ type: 'time', nullable: true })
+  saida_prevista!: string | null;
   // Snapshot monetário: mudar a função depois não recalcula esta jornada.
   @Column({ type: 'decimal', precision: 10, scale: 2 })
   valor_hora!: string;

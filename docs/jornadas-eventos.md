@@ -1,5 +1,7 @@
 # Jornadas: eventos e cálculo
 
+> Revisão de 28/10/2026: eventos operacionais continuam restritos ao Operacional após primeira aprovação válida. O relatório mostra horas/valores persistidos, sem recalcular. [Especificação atual](../../Documentos/ESPECIFICACAO_ATUAL.md) e [roteiro](../../Documentos/ROTEIRO_HOMOLOGACAO.md).
+
 > Atualização de 24/10/2026: dupla aprovação implementada. A criação aguarda autorização de realização do ADM; entrada inicia a execução; pagamento exige outra decisão após conferência RH. Consulte o [fluxo completo](jornadas-aprovacoes.md) e aplique a migração no ambiente antes de executar os exemplos.
 
 Implementa RF06/RF07 e RN07–RN12, com histórico auditável na mesma transação.

@@ -1,5 +1,7 @@
 # Jornadas: lixeira e exclusão definitiva
 
+> Revisão de 28/10/2026: /lixeira implementada; relatórios e consultas normais excluem registros enviados. Restaurar retorna CANCELADO. [Roteiro atual](../../Documentos/ROTEIRO_HOMOLOGACAO.md); purga é restrita às canceladas sem marcações.
+
 Regra de 22/10/2026: somente jornadas CANCELADO e sem qualquer marcação podem sair da consulta normal para a lixeira. Após confirmação separada, a exclusão definitiva remove fisicamente a jornada e todos os registros de historico_jornada associados, sem snapshot residual no banco operacional.
 
 ## Ações e permissões
@@ -59,4 +61,4 @@ O modo de exclusão múltipla é separado da seleção única usada para Entrada
 
 `npm.cmd run db:test-lixeira` cria apenas fixtures dentro de transação real no MySQL e verifica envio, retirada dos relatórios, consulta, permissões, restauração, purga de filhos/pai e rollback real após falha na segunda exclusão. Usa savepoints e rollback final; confirma por ID que nada temporário permaneceu. AUTO_INCREMENT pode avançar. Não é um teste de concorrência entre conexões ou de interface em Android.
 
-Veja [DEC-003](../../Memoria_Projeto/decisoes/DEC-003-LIXEIRA-E-EXCLUSAO-DEFINITIVA.md). A dupla aprovação continua pendente; este fluxo não a implementa.
+Veja [DEC-003](../../Memoria_Projeto/decisoes/DEC-003-LIXEIRA-E-EXCLUSAO-DEFINITIVA.md). A dupla aprovação foi implementada posteriormente conforme [DEC-004](../../Memoria_Projeto/decisoes/DEC-004-IMPLEMENTACAO-DUPLA-APROVACAO.md); o cancelamento foi adaptado aos estados de realização, mantendo bloqueio após qualquer marcação.

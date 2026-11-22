@@ -1,12 +1,14 @@
 # Jornadas: conferência, decisão, correção e pagamento
 
+> Revisão de 28/10/2026: fluxo implementado nas telas e consultável em /relatorios, distinguindo autorização da realização e do pagamento. [Roteiro integrado](../../Documentos/ROTEIRO_HOMOLOGACAO.md). Não há transferência bancária, edição livre de estado ou correção de PAGO.
+
 > Atualização de 24/10/2026: dupla aprovação implementada. A criação aguarda autorização de realização do ADM; entrada inicia a execução; pagamento exige outra decisão após conferência RH. Consulte o [fluxo completo](jornadas-aprovacoes.md) e aplique a migração no ambiente antes de executar os exemplos.
 
 Completa RF10–RF14 e RN13–RN19 sobre as tabelas existentes, sem alterar o schema.
 O pagamento é somente um registro de quitação; não executa transferência bancária.
 
 Extensão: a [exclusão lógica auditável](jornadas-cancelamento.md) permite ao criador
-ou ao RH cancelar somente jornadas em andamento e sem marcações. CANCELADO não aceita
+ou ao RH cancelar jornadas nos estados anteriores à entrada permitidos, sem qualquer marcação. CANCELADO não aceita
 conferência, decisão, correção, pagamento nem eventos operacionais.
 
 ## Rotas e permissões

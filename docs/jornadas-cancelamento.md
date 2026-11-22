@@ -1,5 +1,7 @@
 # Cancelamento auditável de jornadas
 
+> Revisão de 28/10/2026: cancelamento permanece anterior a qualquer marcação nos estados iniciais permitidos; lixeira/purga são ações separadas. As instruções antigas da migração de cancelamento descrevem schema anterior, não devem ser reaplicadas cegamente sobre o ENUM de dez estados. [Banco atual](../../BD/README.md), [aprovações](jornadas-aprovacoes.md).
+
 > Evolução posterior em 22/10/2026: a ação deste guia se chama Cancelar jornada. A [lixeira](jornadas-lixeira.md) oferece Excluir selecionadas, restaurar como CANCELADO e DELETE específico para remover fisicamente jornada e histórico após confirmação. Portanto, a preservação do histórico descrita abaixo dura enquanto não houver exclusão definitiva, conforme [DEC-003](../../Memoria_Projeto/decisoes/DEC-003-LIXEIRA-E-EXCLUSAO-DEFINITIVA.md).
 
 > Atualização de 24/10/2026: dupla aprovação implementada. A criação aguarda autorização de realização do ADM; entrada inicia a execução; pagamento exige outra decisão após conferência RH. Consulte o [fluxo completo](jornadas-aprovacoes.md) e aplique a migração no ambiente antes de executar os exemplos.
