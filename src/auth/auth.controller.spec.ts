@@ -124,10 +124,22 @@ describe('Login, usuários e permissões HTTP', () => {
       banco.set(row.id, row);
       return Promise.resolve(row);
     });
-    repo.update.mockImplementation((id: string, value: Partial<Usuario>) => {
-      banco.set(id, Object.assign(new Usuario(), banco.get(id)!, value));
-      return Promise.resolve({ affected: 1 });
-    });
+    repo.update.mockImplementation(
+      (criterio: string | Partial<Usuario>, value: Partial<Usuario>) => {
+        const id = typeof criterio === 'string' ? criterio : criterio.id!;
+        const atual = banco.get(id);
+        if (
+          !atual ||
+          (typeof criterio !== 'string' &&
+            Object.entries(criterio).some(
+              ([chave, esperado]) => atual[chave as keyof Usuario] !== esperado,
+            ))
+        )
+          return Promise.resolve({ affected: 0 });
+        banco.set(id, Object.assign(new Usuario(), atual, value));
+        return Promise.resolve({ affected: 1 });
+      },
+    );
     cadastro.listar.mockResolvedValue([]);
     cadastro.buscar.mockResolvedValue({ id: '1' });
     cadastro.criar.mockResolvedValue({ id: '1' });
@@ -289,10 +301,11 @@ describe('Login, usuários e permissões HTTP', () => {
     expect(unica.body).not.toHaveProperty('senha_hash');
   });
   it('administrador cria usuário com hash salgado e sem devolver credencial', async () => {
+    const senhaNova = 'lua azul';
     const res = await chamada()
       .post('/usuarios')
       .set(headers('1'))
-      .send(dados)
+      .send({ ...dados, senha: senhaNova })
       .expect(201);
     expect(res.body).toMatchObject({
       id: '4',
@@ -303,14 +316,14 @@ describe('Login, usuários e permissões HTTP', () => {
     expect(res.body).not.toHaveProperty('senha');
     const salvo = banco.get('4')!;
     expect(salvo.senha_hash).not.toBe(hash);
-    expect(await senhas.conferir(senha, salvo.senha_hash)).toBe(true);
+    expect(await senhas.conferir(senhaNova, salvo.senha_hash)).toBe(true);
     expect(salvo).not.toHaveProperty('senha');
   });
   it.each([
     { nome: '' },
     { nome: 'x'.repeat(121) },
     { email: 'erro' },
-    { senha: 'curta' },
+    { senha: 'x'.repeat(7) },
     { senha: ' '.repeat(20) },
     { senha: 'x'.repeat(129) },
     { perfil: 'ROOT' },
@@ -396,7 +409,7 @@ describe('Login, usuários e permissões HTTP', () => {
   });
   it('troca a senha e invalida sessões; senha anterior deixa de funcionar', async () => {
     const antigo = token('2');
-    const nova = 'Outra senha extensa 456!';
+    const nova = 'mar calmo';
     const res = await chamada()
       .patch('/usuarios/2')
       .set(headers('1'))
@@ -416,6 +429,67 @@ describe('Login, usuários e permissões HTTP', () => {
       .send({ email: 'rh@example.com', senha: nova })
       .expect(200);
   });
+  it.each(['1', '2', '3'])(
+    'permite editar o próprio nome com a conta %s',
+    async (id) => {
+      const atual = headers(id);
+      const res = await chamada()
+        .patch('/auth/me')
+        .set(atual)
+        .send({ nome: '  Nome atualizado  ' })
+        .expect(200);
+      expect(res.body).toMatchObject({
+        id,
+        nome: 'Nome atualizado',
+        perfil: banco.get(id)!.perfil,
+      });
+      expect(res.body).not.toHaveProperty('senha_hash');
+      await chamada().get('/auth/me').set(atual).expect(200);
+    },
+  );
+
+  it('bloqueia alterações da própria conta sem sessão, perfil forjado e troca sem senha atual', async () => {
+    await chamada().patch('/auth/me').send({ nome: 'Nome' }).expect(401);
+    const atual = headers('2');
+    for (const dados of [
+      { perfil: 'ADMINISTRADOR' },
+      { id: '1' },
+      { ativo: false },
+      { senha: 'senha nova' },
+    ]) {
+      await chamada().patch('/auth/me').set(atual).send(dados).expect(400);
+    }
+    await chamada()
+      .patch('/auth/me')
+      .set(atual)
+      .send({ email: 'novo@example.com', senhaAtual: 'incorreta' })
+      .expect(403);
+    expect(repo.update).not.toHaveBeenCalled();
+    await chamada().get('/auth/me').set(atual).expect(200);
+  });
+
+  it('permite trocar e-mail e senha da própria conta e revoga todas as sessões', async () => {
+    const atual = headers('3');
+    const outro = headers('3');
+    const novoEmail = 'novo@example.com';
+    const novaSenha = 'mar azul';
+    await chamada()
+      .patch('/auth/me')
+      .set(atual)
+      .send({ email: novoEmail, senha: novaSenha, senhaAtual: senha })
+      .expect(200);
+    await chamada().get('/auth/me').set(atual).expect(401);
+    await chamada().get('/auth/me').set(outro).expect(401);
+    await chamada()
+      .post('/auth/login')
+      .send({ email: novoEmail, senha })
+      .expect(401);
+    await chamada()
+      .post('/auth/login')
+      .send({ email: novoEmail, senha: novaSenha })
+      .expect(200);
+  });
+
   it('relê usuário ativo e perfil a cada chamada', async () => {
     const t = token('2');
     banco.get('2')!.perfil = 'OPERACIONAL';

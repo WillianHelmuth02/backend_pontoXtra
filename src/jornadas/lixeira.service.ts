@@ -7,6 +7,7 @@ import {
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, In, IsNull, Not } from 'typeorm';
 import { Jornada } from './jornada.entity.js';
+import { buscarAutores, carregarHistorico } from './jornadas.autores.js';
 import { HistoricoJornada } from './historico-jornada.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
 import type { Perfil } from '../usuarios/usuario.entity.js';
@@ -27,11 +28,20 @@ export class LixeiraService {
     };
   }
 
-  listar(usuario: Leitor) {
-    return this.banco.getRepository(Jornada).find({
+  async listar(usuario: Leitor) {
+    const jornadas = await this.banco.getRepository(Jornada).find({
       where: this.escopo(usuario),
       order: { excluida_em: 'DESC', id: 'DESC' },
     });
+    const autores = await buscarAutores(
+      this.banco,
+      jornadas.map((j) => j.excluida_por),
+    );
+    return jornadas.map((j) =>
+      Object.assign({}, j, {
+        excluida_por_usuario: autores.get(j.excluida_por ?? '') ?? null,
+      }),
+    );
   }
 
   async detalhes(id: string, usuario: Leitor) {
@@ -40,10 +50,7 @@ export class LixeiraService {
       .findOneBy({ id, ...this.escopo(usuario) });
     if (!jornada)
       throw new NotFoundException('Jornada não encontrada na lixeira.');
-    const historico = await this.banco.getRepository(HistoricoJornada).find({
-      where: { jornada_id: id },
-      order: { criado_em: 'ASC', id: 'ASC' },
-    });
+    const historico = await carregarHistorico(this.banco, id);
     return { jornada, historico };
   }
 

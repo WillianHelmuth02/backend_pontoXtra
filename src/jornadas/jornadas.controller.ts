@@ -199,7 +199,7 @@ export class JornadasController {
   }
   @Get(':id')
   buscar(@Param('id', JornadaIdPipe) id: string) {
-    return this.jornadas.buscar(id);
+    return this.jornadas.detalhar(id);
   }
   @Get(':id/historico')
   historico(@Param('id', JornadaIdPipe) id: string) {

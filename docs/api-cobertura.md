@@ -4,13 +4,14 @@ Controllers são a fonte das rotas; guard global exige sessão, exceto GET / e P
 
 ## Inventário das rotas
 
-51 combinações de método/caminho identificadas nos controllers, incluindo a rota pública básica. Não contar variantes de filtro como novas rotas ou CRUDs.
+Inventário de método e caminho nos controllers. Variantes de filtro pertencem à mesma rota.
 
 | Método/caminho | Perfil/escopo | Interface |
 | --- | --- | --- |
 | GET / | Público, resposta básica da aplicação | Sem tela própria |
 | POST /auth/login | Público, credenciais de usuário ativo | /login |
 | GET /auth/me | Autenticado, próprio usuário | Auxiliar; sessão obtida do login |
+| PATCH /auth/me | Autenticado, próprio nome, e-mail e senha | /minha-conta pelo cabeçalho |
 | POST /auth/logout | Autenticado, própria sessão | /logout |
 | POST /usuarios | ADM | /usuarios: criar |
 | GET /usuarios | ADM; filtro ativo opcional | /usuarios: lista |
@@ -34,8 +35,8 @@ Controllers são a fonte das rotas; guard global exige sessão, exceto GET / e P
 | PATCH /setores/:id/desativar | RH | /setores: confirmar |
 | POST /jornadas | Operacional/RH | /nova-jornada |
 | GET /jornadas | Autenticado; filtros, fora da lixeira | /jornadas |
-| GET /jornadas/:id | Autenticado; fora da lixeira | /jornada |
-| GET /jornadas/:id/historico | Autenticado | /jornada |
+| GET /jornadas/:id | Autenticado; fora da lixeira; nome e perfil dos responsáveis pelas decisões | /jornada |
+| GET /jornadas/:id/historico | Autenticado; inclui nome e perfil do autor e dos usuários referenciados nos valores anteriores e novos | /jornada |
 | PATCH /jornadas/:id/autorizar-realizacao | ADM | /jornada |
 | PATCH /jornadas/:id/rejeitar-realizacao | ADM, justificativa | /jornada |
 | PATCH /jornadas/:id/entrada | Operacional, decisão inicial válida | /jornadas ou /jornada |
@@ -49,7 +50,7 @@ Controllers são a fonte das rotas; guard global exige sessão, exceto GET / e P
 | PATCH /jornadas/:id/pagar | RH, pagamento autorizado | /jornada |
 | PATCH /jornadas/:id/cancelar | Criador/RH, antes de marcações | /jornada |
 | GET /jornadas/lixeira | RH todas, demais própria autoria | /lixeira |
-| GET /jornadas/lixeira/:id | Mesmo escopo | /lixeira: detalhes/histórico |
+| GET /jornadas/lixeira/:id | Mesmo escopo; histórico com nomes e perfis | /lixeira: detalhes/histórico |
 | POST /jornadas/lixeira/enviar | Mesmo escopo, canceladas elegíveis | /jornadas: seleção |
 | POST /jornadas/lixeira/restaurar | Mesmo escopo, lote | /lixeira |
 | DELETE /jornadas/lixeira | Mesmo escopo, confirmação e lote | /lixeira |

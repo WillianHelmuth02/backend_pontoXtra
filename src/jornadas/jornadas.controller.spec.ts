@@ -52,6 +52,7 @@ describe('Jornadas: criação e consulta', () => {
     find: vi.fn(),
   };
   const historicoRepo = { create: vi.fn(), save: vi.fn(), find: vi.fn() };
+  const usuariosRepo = { find: vi.fn() };
   const manager = { find: vi.fn(), findOne: vi.fn(), getRepository: vi.fn() };
   const banco = { transaction: vi.fn(), getRepository: vi.fn() };
   const cadastros = new Map<unknown, unknown>();
@@ -88,9 +89,13 @@ describe('Jornadas: criação e consulta', () => {
     manager.getRepository.mockImplementation((entity: unknown) =>
       entity === Jornada ? jornadaRepo : historicoRepo,
     );
-    banco.getRepository.mockImplementation((entity: unknown) =>
-      entity === Jornada ? jornadaRepo : historicoRepo,
-    );
+    banco.getRepository.mockImplementation((entity: unknown) => {
+      if (entity === Usuario) return usuariosRepo;
+      return entity === Jornada ? jornadaRepo : historicoRepo;
+    });
+    usuariosRepo.find.mockResolvedValue([
+      { id: '7', nome: 'Marina Costa', perfil: 'RH' },
+    ]);
     banco.transaction.mockImplementation(
       (callback: (m: typeof manager) => Promise<unknown>) => callback(manager),
     );
@@ -202,7 +207,11 @@ describe('Jornadas: criação e consulta', () => {
       await http()
         .get(`/jornadas/${registro.id}`)
         .auth(token, { type: 'bearer' })
-        .expect(200, registro);
+        .expect(200, {
+          ...registro,
+          realizacao_decidida_por_usuario: null,
+          decidida_por_usuario: null,
+        });
       await http()
         .get(`/jornadas/${registro.id}/historico`)
         .auth(token, { type: 'bearer' })
@@ -217,6 +226,74 @@ describe('Jornadas: criação e consulta', () => {
       });
     },
   );
+  it('identifica os dois responsáveis na jornada e associa o autor do histórico', async () => {
+    jornadaRepo.findOneBy.mockResolvedValue({
+      ...registro,
+      realizacao_decidida_por: '8',
+      decidida_por: '9',
+    });
+    usuariosRepo.find.mockResolvedValue([
+      {
+        id: '8',
+        nome: 'Ana Lima',
+        perfil: 'ADMINISTRADOR',
+        email: 'ana@example.com',
+      },
+      { id: '9', nome: 'João Reis', perfil: 'ADMINISTRADOR' },
+    ]);
+    historicoRepo.find.mockResolvedValue([
+      {
+        id: '2',
+        usuario_id: '8',
+        acao: 'AUTORIZACAO_REALIZACAO',
+        dados_anteriores: { decidida_por: '9' },
+        dados_novos: {
+          realizacao_decidida_por: '8',
+          conferida_por: '91',
+          prestador_id: '5',
+        },
+      },
+    ]);
+
+    const detalhe = await http()
+      .get(`/jornadas/${registro.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(detalhe.body.realizacao_decidida_por_usuario).toEqual({
+      nome: 'Ana Lima',
+      perfil: 'ADMINISTRADOR',
+    });
+    expect(detalhe.body.decidida_por_usuario).toEqual({
+      nome: 'João Reis',
+      perfil: 'ADMINISTRADOR',
+    });
+    expect(usuariosRepo.find).toHaveBeenCalledWith({
+      where: { id: In(['8', '9']) },
+      select: { id: true, nome: true, perfil: true },
+    });
+    await http()
+      .get(`/jornadas/${registro.id}/historico`)
+      .auth(token, { type: 'bearer' })
+      .expect(200, [
+        {
+          id: '2',
+          usuario_id: '8',
+          acao: 'AUTORIZACAO_REALIZACAO',
+          dados_anteriores: { decidida_por: '9' },
+          dados_novos: {
+            realizacao_decidida_por: '8',
+            conferida_por: '91',
+            prestador_id: '5',
+          },
+          autor: { nome: 'Ana Lima', perfil: 'ADMINISTRADOR' },
+          usuarios_referenciados: {
+            '8': { nome: 'Ana Lima', perfil: 'ADMINISTRADOR' },
+            '9': { nome: 'João Reis', perfil: 'ADMINISTRADOR' },
+            '91': null,
+          },
+        },
+      ]);
+  });
   it.each([Prestador, Funcao, Setor])(
     'rejeita referência inexistente %s',
     async (entity) => {
@@ -281,7 +358,11 @@ describe('Jornadas: criação e consulta', () => {
     await http()
       .get(`/jornadas/${registro.id}`)
       .auth(token, { type: 'bearer' })
-      .expect(200, registro);
+      .expect(200, {
+        ...registro,
+        realizacao_decidida_por_usuario: null,
+        decidida_por_usuario: null,
+      });
   });
   it('propaga falha no histórico para a transação, permitindo rollback', async () => {
     const erro = new Error('Falha ao persistir histórico');

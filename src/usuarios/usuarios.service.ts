@@ -1,15 +1,18 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   Inject,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
+import type { FindOptionsWhere } from 'typeorm';
 import { Usuario, usuarioPublico } from './usuario.entity.js';
 import type {
   CriarUsuarioDto,
   AtualizarUsuarioDto,
+  AtualizarContaDto,
 } from './usuarios.validation.js';
 import { SenhasService } from '../auth/senhas.service.js';
 import { SessoesService } from '../auth/sessoes.service.js';
@@ -81,11 +84,39 @@ export class UsuariosService {
         'Não é permitido desativar ou remover o próprio perfil de administrador.',
       );
     }
+    return this.gravarAlteracoes(id, dto, id);
+  }
+  async atualizarConta(id: string, dto: AtualizarContaDto) {
+    const { senhaAtual, ...campos } = dto;
+    const criterio: FindOptionsWhere<Usuario> = { id, ativo: true };
+    if (campos.email !== undefined || campos.senha !== undefined) {
+      const usuario = await this.credenciais({ id });
+      if (
+        !usuario?.ativo ||
+        senhaAtual === undefined ||
+        !(await this.senhas.conferir(senhaAtual, usuario.senha_hash))
+      )
+        throw new ForbiddenException('A senha atual está incorreta.');
+      // Evita que duas trocas concorrentes usem a mesma confirmação.
+      criterio.senha_hash = usuario.senha_hash;
+      criterio.email = usuario.email;
+    }
+    return this.gravarAlteracoes(id, campos, criterio);
+  }
+  private async gravarAlteracoes(
+    id: string,
+    dto: AtualizarUsuarioDto,
+    criterio: string | FindOptionsWhere<Usuario>,
+  ) {
     const { senha, ...campos } = dto;
     const dados: Partial<Usuario> = { ...campos };
     if (senha !== undefined) dados.senha_hash = await this.senhas.gerar(senha);
     try {
-      await this.usuarios.update(id, dados);
+      const resultado = await this.usuarios.update(criterio, dados);
+      if (typeof criterio !== 'string' && resultado.affected === 0)
+        throw new ConflictException(
+          'A conta mudou. Atualize a sessão e tente novamente.',
+        );
     } catch (error) {
       this.tratarErro(error);
     }

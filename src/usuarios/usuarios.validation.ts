@@ -20,6 +20,12 @@ export interface LoginDto {
   email: string;
   senha: string;
 }
+export type AtualizarContaDto = Pick<
+  AtualizarUsuarioDto,
+  'nome' | 'email' | 'senha'
+> & {
+  senhaAtual?: string;
+};
 
 function objeto(value: unknown, permitidos: string[]): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -47,15 +53,50 @@ export function validarEmail(value: unknown): string {
 export function validarSenha(value: unknown): string {
   if (
     typeof value !== 'string' ||
-    Array.from(value).length < 15 ||
+    Array.from(value).length < 8 ||
     Array.from(value).length > 128 ||
     !value.trim()
   ) {
     throw new BadRequestException(
-      'Senha deve conter entre 15 e 128 caracteres e não pode conter somente espaços.',
+      'Senha deve conter entre 8 e 128 caracteres e não pode conter somente espaços.',
     );
   }
   return value;
+}
+
+function validarNome(value: unknown): string {
+  if (
+    typeof value !== 'string' ||
+    !value.trim() ||
+    Array.from(value.trim()).length > 120
+  )
+    throw new BadRequestException('Nome deve conter entre 1 e 120 caracteres.');
+  return value.trim();
+}
+
+function validarSenhaExistente(value: unknown): string {
+  if (typeof value !== 'string' || !value || Array.from(value).length > 128)
+    throw new BadRequestException(
+      'Informe a senha atual com até 128 caracteres.',
+    );
+  return value;
+}
+
+export class ContaBodyPipe implements PipeTransform {
+  transform(value: unknown): AtualizarContaDto {
+    const body = objeto(value, ['nome', 'email', 'senha', 'senhaAtual']);
+    const dto: AtualizarContaDto = {};
+    if ('nome' in body) dto.nome = validarNome(body.nome);
+    if ('email' in body) dto.email = validarEmail(body.email);
+    if ('senha' in body) dto.senha = validarSenha(body.senha);
+    if (!Object.keys(dto).length)
+      throw new BadRequestException(
+        'Informe ao menos um campo para atualizar.',
+      );
+    if (dto.email !== undefined || dto.senha !== undefined)
+      dto.senhaAtual = validarSenhaExistente(body.senhaAtual);
+    return dto;
+  }
 }
 
 export class UsuarioBodyPipe implements PipeTransform {
@@ -68,17 +109,7 @@ export class UsuarioBodyPipe implements PipeTransform {
         : ['nome', 'email', 'senha', 'perfil'],
     );
     const dto: AtualizarUsuarioDto = {};
-    if (!this.parcial || 'nome' in body) {
-      if (
-        typeof body.nome !== 'string' ||
-        !body.nome.trim() ||
-        Array.from(body.nome.trim()).length > 120
-      )
-        throw new BadRequestException(
-          'Nome deve conter entre 1 e 120 caracteres.',
-        );
-      dto.nome = body.nome.trim();
-    }
+    if (!this.parcial || 'nome' in body) dto.nome = validarNome(body.nome);
     if (!this.parcial || 'email' in body) dto.email = validarEmail(body.email);
     if (!this.parcial || 'senha' in body) dto.senha = validarSenha(body.senha);
     if (!this.parcial || 'perfil' in body) {

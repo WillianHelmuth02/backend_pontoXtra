@@ -24,6 +24,7 @@ describe('Lixeira: seleção, restauração e exclusão definitiva', () => {
   const auth = { autenticar: vi.fn() };
   const repo = { find: vi.fn(), findOneBy: vi.fn(), update: vi.fn() };
   const historico = { find: vi.fn(), create: vi.fn(), save: vi.fn() };
+  const usuarios = { find: vi.fn() };
   const manager = {
     findOne: vi.fn(),
     query: vi.fn(),
@@ -92,9 +93,13 @@ describe('Lixeira: seleção, restauração e exclusão definitiva', () => {
     manager.getRepository.mockImplementation((entity: unknown) =>
       entity === Jornada ? repo : historico,
     );
-    banco.getRepository.mockImplementation((entity: unknown) =>
-      entity === Jornada ? repo : historico,
-    );
+    banco.getRepository.mockImplementation((entity: unknown) => {
+      if (entity === Usuario) return usuarios;
+      return entity === Jornada ? repo : historico;
+    });
+    usuarios.find.mockResolvedValue([
+      { id: '7', nome: 'Pessoa Operacional', perfil: 'OPERACIONAL' },
+    ]);
     banco.transaction.mockImplementation(
       async (fn: (m: typeof manager) => Promise<unknown>) => fn(manager),
     );
@@ -106,7 +111,9 @@ describe('Lixeira: seleção, restauração e exclusão definitiva', () => {
     );
     repo.find.mockResolvedValue([]);
     repo.findOneBy.mockResolvedValue(linhas.get('4'));
-    historico.find.mockResolvedValue([{ acao: 'CANCELAMENTO' }]);
+    historico.find.mockResolvedValue([
+      { acao: 'CANCELAMENTO', usuario_id: '7' },
+    ]);
     historico.create.mockImplementation((v: unknown) => v);
     historico.save.mockResolvedValue({ id: '1' });
     manager.delete.mockResolvedValue({ affected: 1 });
@@ -147,7 +154,16 @@ describe('Lixeira: seleção, restauração e exclusão definitiva', () => {
     });
   });
   it('consulta detalhes e histórico só no escopo autorizado da lixeira', async () => {
-    await get('/jornadas/lixeira/4').expect(200);
+    repo.find.mockResolvedValue([linhas.get('4')]);
+    const lista = await get().expect(200);
+    expect(lista.body[0].excluida_por_usuario).toEqual({
+      nome: 'Pessoa Operacional',
+      perfil: 'OPERACIONAL',
+    });
+    const detalhes = await get('/jornadas/lixeira/4').expect(200);
+    expect(detalhes.body.historico[0].autor).toEqual(
+      lista.body[0].excluida_por_usuario,
+    );
     expect(repo.findOneBy).toHaveBeenCalledWith({
       id: '4',
       excluida_em: Not(IsNull()),

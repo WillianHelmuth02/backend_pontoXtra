@@ -39,7 +39,7 @@ Na pasta `back`, execute no PowerShell:
 
 ```powershell
 $env:BOOTSTRAP_ADMIN_NOME = Read-Host 'Nome do administrador'
-$credencial = Get-Credential -UserName 'admin@example.com' -Message 'Informe o e-mail e uma senha de 15 a 128 caracteres'
+$credencial = Get-Credential -UserName 'admin@example.com' -Message 'Informe o e-mail e uma senha de 8 a 128 caracteres'
 $env:BOOTSTRAP_ADMIN_EMAIL = $credencial.UserName
 $env:BOOTSTRAP_ADMIN_SENHA = $credencial.GetNetworkCredential().Password
 try {
@@ -102,6 +102,14 @@ Remove-Variable headers, login
 Não há refresh token: após expirar, faça novo login. Login e `/auth/me` retornam
 `Cache-Control: no-store`.
 
+## Minha conta
+
+`PATCH /auth/me` está disponível aos três perfis autenticados. O servidor usa o
+ID da sessão e aceita alterações parciais em `nome`, `email` e `senha`. Para
+alterar o e-mail ou a senha, envie também `senhaAtual`. A resposta contém os
+dados públicos da própria conta. Alterar somente o nome mantém a sessão. Alterar
+e-mail ou senha revoga todas as sessões da conta e exige novo login.
+
 ## API de usuários
 
 Todas as rotas abaixo exigem token de Administrador:
@@ -128,8 +136,8 @@ Corpo de cadastro (use uma senha própria ao testar):
 - Nome obrigatório, de 1 a 120 caracteres, sem espaços externos.
 - E-mail obrigatório, formato básico válido e até 180 caracteres; único inclusive
   entre inativos. A API armazena minúsculas e remove espaços externos.
-- Senha obrigatória no cadastro, de 15 a 128 caracteres, sem regras arbitrárias
-  de composição e sem trim. Não pode conter somente espaços.
+- Senha obrigatória no cadastro, de 8 a 128 caracteres, sem regras de composição.
+  Espaços são preservados. Senhas compostas só por espaços são rejeitadas.
 - Perfil obrigatório: OPERACIONAL, RH ou ADMINISTRADOR.
 - Cadastro não aceita `ativo`: inicia true. Edição aceita boolean real.
 - ID BIGINT é string; datas são geradas pelo banco. IDs, datas e `senha_hash`
@@ -139,8 +147,7 @@ Corpo de cadastro (use uma senha própria ao testar):
   Na próxima chamada será necessário novo login. Editar apenas nome mantém a sessão.
 - Administrador não pode desativar a si mesmo nem mudar o próprio perfil para
   outro papel (409). Outro administrador pode gerenciar essa conta.
-- Trocar senha é uma operação administrativa via PATCH; recuperação por e-mail,
-  troca autônoma de senha e MFA não fazem parte desta etapa.
+- O ADM pode redefinir a senha de uma conta pelo endpoint de usuários.
 
 As respostas nunca incluem senha ou hash, mesmo no cadastro. Alterar senha não
 altera os outros campos. Reativar usa `PATCH /usuarios/:id` com `{"ativo":true}`.

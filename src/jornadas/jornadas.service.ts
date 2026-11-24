@@ -16,6 +16,7 @@ import {
 import type { FindOptionsWhere } from 'typeorm';
 import { Jornada } from './jornada.entity.js';
 import { ESTADOS_ABERTOS } from './jornadas.aprovacao.js';
+import { buscarAutores, carregarHistorico } from './jornadas.autores.js';
 import { avisarJornada } from '../notificacoes/avisos.js';
 import { HistoricoJornada } from './historico-jornada.entity.js';
 import { Prestador } from '../prestadores/prestador.entity.js';
@@ -287,11 +288,21 @@ export class JornadasService {
     return jornada;
   }
 
+  async detalhar(id: string) {
+    const jornada = await this.buscar(id);
+    const autores = await buscarAutores(this.banco, [
+      jornada.realizacao_decidida_por,
+      jornada.decidida_por,
+    ]);
+    return Object.assign({}, jornada, {
+      realizacao_decidida_por_usuario:
+        autores.get(jornada.realizacao_decidida_por ?? '') ?? null,
+      decidida_por_usuario: autores.get(jornada.decidida_por ?? '') ?? null,
+    });
+  }
+
   async historico(id: string) {
     await this.buscar(id);
-    return this.banco.getRepository(HistoricoJornada).find({
-      where: { jornada_id: id },
-      order: { criado_em: 'ASC', id: 'ASC' },
-    });
+    return carregarHistorico(this.banco, id);
   }
 }
