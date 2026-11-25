@@ -129,7 +129,6 @@ async function check() {
     const lixeira = new LixeiraService(transacional());
     const jornadas = new JornadasService(transacional());
     const relatorios = new RelatoriosService(transacional());
-    const usuario = { id: autor.id, perfil: 'OPERACIONAL' as const };
     const j = await nova();
     assert.equal(
       (await relatorios.totais({ prestador_id: prestador.id })).geral
@@ -154,11 +153,8 @@ async function check() {
     );
     assert(!(await jornadas.listar({})).some((item) => item.id === j.id));
     await assert.rejects(jornadas.buscar(j.id));
-    assert((await lixeira.listar(usuario)).some((item) => item.id === j.id));
-    assert((await lixeira.detalhes(j.id, usuario)).historico.length >= 2);
-    await assert.rejects(
-      lixeira.detalhes(j.id, { id: outro.id, perfil: 'OPERACIONAL' }),
-    );
+    assert((await lixeira.listar()).some((item) => item.id === j.id));
+    assert((await lixeira.detalhes(j.id)).historico.length >= 2);
     await assert.rejects(
       lixeira.operar({ ids: [j.id] }, 'EXCLUSAO_DEFINITIVA', outro.id),
     );

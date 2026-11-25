@@ -10,27 +10,18 @@ import { Jornada } from './jornada.entity.js';
 import { buscarAutores, carregarHistorico } from './jornadas.autores.js';
 import { HistoricoJornada } from './historico-jornada.entity.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
-import type { Perfil } from '../usuarios/usuario.entity.js';
 import { LoteJornadasPipe } from './lixeira.validation.js';
 import type { LoteJornadasDto } from './lixeira.validation.js';
 
 export type AcaoLixeira = 'EXCLUSAO' | 'RESTAURACAO' | 'EXCLUSAO_DEFINITIVA';
-type Leitor = { id: string; perfil: Perfil };
 
 @Injectable()
 export class LixeiraService {
   constructor(@InjectDataSource() private readonly banco: DataSource) {}
 
-  private escopo(usuario: Leitor) {
-    return {
-      excluida_em: Not(IsNull()),
-      ...(usuario.perfil === 'RH' ? {} : { criada_por: usuario.id }),
-    };
-  }
-
-  async listar(usuario: Leitor) {
+  async listar() {
     const jornadas = await this.banco.getRepository(Jornada).find({
-      where: this.escopo(usuario),
+      where: { excluida_em: Not(IsNull()) },
       order: { excluida_em: 'DESC', id: 'DESC' },
     });
     const autores = await buscarAutores(
@@ -44,10 +35,10 @@ export class LixeiraService {
     );
   }
 
-  async detalhes(id: string, usuario: Leitor) {
+  async detalhes(id: string) {
     const jornada = await this.banco
       .getRepository(Jornada)
-      .findOneBy({ id, ...this.escopo(usuario) });
+      .findOneBy({ id, excluida_em: Not(IsNull()) });
     if (!jornada)
       throw new NotFoundException('Jornada não encontrada na lixeira.');
     const historico = await carregarHistorico(this.banco, id);
@@ -80,9 +71,13 @@ export class LixeiraService {
           throw new NotFoundException(
             'Uma jornada selecionada não existe mais. Atualize a consulta.',
           );
-        if (autor.perfil !== 'RH' && jornada.criada_por !== autorId)
+        const perfilAutorizado =
+          acao === 'EXCLUSAO_DEFINITIVA' ? 'ADMINISTRADOR' : 'RH';
+        if (autor.perfil !== perfilAutorizado && jornada.criada_por !== autorId)
           throw new ForbiddenException(
-            'Somente o criador ou o RH pode excluir ou restaurar esta jornada.',
+            acao === 'EXCLUSAO_DEFINITIVA'
+              ? 'Somente quem criou a jornada ou um ADM pode excluí-la definitivamente.'
+              : 'Somente o criador ou o RH pode enviar esta jornada à lixeira ou restaurá-la.',
           );
         if (
           jornada.status !== 'CANCELADO' ||

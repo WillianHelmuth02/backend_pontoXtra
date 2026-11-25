@@ -8,25 +8,25 @@ Regra de 22/10/2026: somente jornadas CANCELADO e sem qualquer marcação podem 
 
 1. **Cancelar jornada:** ação existente, antes de marcações. Mantém a linha CANCELADO na consulta normal. Criador ou RH; motivo obrigatório.
 2. **Excluir selecionadas:** envia canceladas à lixeira. Desaparecem da consulta normal, detalhes normais e relatórios/totais operacionais.
-3. **Consultar lixeira:** criador consulta suas jornadas; RH consulta todas. ADM não recebe acesso administrativo à lixeira de outros usuários.
+3. **Consultar lixeira:** todos os perfis autenticados consultam a mesma lista e podem abrir detalhes e histórico.
 4. **Restaurar selecionadas:** retira o marcador de lixeira; devolve à consulta como CANCELADO. Não reabre a execução.
 5. **Excluir definitivamente:** somente canceladas sem marcações já na lixeira. Apaga filhos e jornada na mesma transação. Não permite recuperação pelo app.
 
-O criador ou RH pode executar envio, restauração e purga. Usuário ativo é revalidado dentro da transação. A autoria vem da sessão e de criada_por, nunca do corpo. Jornadas iniciadas, encerradas ou pagas não são excluídas por este fluxo, inclusive se houver dados inconsistentes com status CANCELADO e marcações preenchidas.
+O criador ou RH pode executar envio e restauração. A exclusão definitiva exige o criador ou um ADM. Usuário ativo é revalidado dentro da transação. A autoria vem da sessão e de criada_por. Jornadas iniciadas, encerradas ou pagas não são excluídas por este fluxo, inclusive se houver dados inconsistentes com status CANCELADO e marcações preenchidas.
 
 ## Endpoints
 
 | Método | Rota | Corpo / resposta |
 | --- | --- | --- |
-| GET | /jornadas/lixeira | Lista de jornadas no escopo autorizado |
-| GET | /jornadas/lixeira/:id | Objeto com jornada e historico, dentro do escopo autorizado |
+| GET | /jornadas/lixeira | Lista compartilhada de jornadas na lixeira |
+| GET | /jornadas/lixeira/:id | Objeto com jornada e historico para registro na lixeira |
 | POST | /jornadas/lixeira/enviar | `{ "ids": ["1", "2"] }`; resposta 201 com quantidade/acao |
 | POST | /jornadas/lixeira/restaurar | Mesmo formato; resposta 201 |
 | DELETE | /jornadas/lixeira | Mesmo formato; resposta 200 com quantidade/acao |
 
 Todos exigem token Bearer. Lotes: 1 a 50 IDs string BIGINT UNSIGNED positivos, sem repetição; somente ids é aceito. Falha em qualquer registro rejeita o lote inteiro. Locks são adquiridos por ID crescente para reduzir conflito de ordem entre lotes. Escritas não são repetidas automaticamente pelo frontend.
 
-401: sem sessão; 403: autoria/perfil inválido; 404: ID inexistente ou detalhe fora do escopo de consulta; 409: estado, horários ou situação na lixeira incompatíveis; 400: corpo inválido. Repetições não criam auditoria adicional.
+401: sem sessão; 403: autoria/perfil inválido; 404: ID inexistente ou detalhe de jornada fora da lixeira; 409: estado, horários ou situação na lixeira incompatíveis; 400: corpo inválido. Repetições não criam auditoria adicional.
 
 Envio e restauração gravam auditoria com autor, horário do banco e estados anteriores/novos. A purga não grava um novo snapshot do registro apagado: isso violaria a regra de remoção completa escolhida pelo responsável. Não remove usuários, prestadores, funções ou setores compartilhados.
 

@@ -133,45 +133,34 @@ describe('Lixeira: seleção, restauração e exclusão definitiva', () => {
       expect(banco.transaction).not.toHaveBeenCalled();
     },
   );
-  it('GET estático lixeira não cai na rota dinâmica :id; restringe consulta à autoria', async () => {
-    await get().expect(200, []);
-    expect(repo.find).toHaveBeenCalledWith({
-      where: { excluida_em: Not(IsNull()), criada_por: '7' },
-      order: { excluida_em: 'DESC', id: 'DESC' },
-    });
-  });
-  it('RH consulta lixeira de todos; ADM continua restrito à própria autoria', async () => {
-    perfil = 'RH';
-    await get().expect(200);
-    expect(repo.find.mock.lastCall?.[0].where).toEqual({
-      excluida_em: Not(IsNull()),
-    });
-    perfil = 'ADMINISTRADOR';
-    await get().expect(200);
-    expect(repo.find.mock.lastCall?.[0].where).toEqual({
-      excluida_em: Not(IsNull()),
-      criada_por: '7',
-    });
-  });
-  it('consulta detalhes e histórico só no escopo autorizado da lixeira', async () => {
-    repo.find.mockResolvedValue([linhas.get('4')]);
-    const lista = await get().expect(200);
-    expect(lista.body[0].excluida_por_usuario).toEqual({
-      nome: 'Pessoa Operacional',
-      perfil: 'OPERACIONAL',
-    });
-    const detalhes = await get('/jornadas/lixeira/4').expect(200);
-    expect(detalhes.body.historico[0].autor).toEqual(
-      lista.body[0].excluida_por_usuario,
-    );
-    expect(repo.findOneBy).toHaveBeenCalledWith({
-      id: '4',
-      excluida_em: Not(IsNull()),
-      criada_por: '7',
-    });
-    repo.findOneBy.mockResolvedValue(null);
-    await get('/jornadas/lixeira/2').expect(404);
-  });
+  it.each(['OPERACIONAL', 'RH', 'ADMINISTRADOR'])(
+    '%s consulta a lixeira compartilhada e o histórico de jornada alheia',
+    async (p) => {
+      perfil = p;
+      linhas.get('4')!.criada_por = '99';
+      repo.find.mockResolvedValue([linhas.get('4')]);
+      const lista = await get().expect(200);
+      expect(repo.find).toHaveBeenCalledWith({
+        where: { excluida_em: Not(IsNull()) },
+        order: { excluida_em: 'DESC', id: 'DESC' },
+      });
+      expect(lista.body[0].criada_por).toBe('99');
+      expect(lista.body[0].excluida_por_usuario).toEqual({
+        nome: 'Pessoa Operacional',
+        perfil: 'OPERACIONAL',
+      });
+      const detalhes = await get('/jornadas/lixeira/4').expect(200);
+      expect(detalhes.body.historico[0].autor).toEqual(
+        lista.body[0].excluida_por_usuario,
+      );
+      expect(repo.findOneBy).toHaveBeenCalledWith({
+        id: '4',
+        excluida_em: Not(IsNull()),
+      });
+      repo.findOneBy.mockResolvedValue(null);
+      await get('/jornadas/lixeira/2').expect(404);
+    },
+  );
   it.each(['OPERACIONAL', 'RH', 'ADMINISTRADOR'])(
     '%s envia cancelada própria à lixeira e preserva auditoria',
     async (p) => {
@@ -222,11 +211,27 @@ describe('Lixeira: seleção, restauração e exclusão definitiva', () => {
     expect(historico.save).not.toHaveBeenCalled();
     expect(repo.update).not.toHaveBeenCalled();
   });
-  it.each(['restaurar', 'excluir'] as const)(
-    '%s nega registro alheio na lixeira',
-    async (acao) => {
+  it('nega restauração de jornada alheia ao Operacional', async () => {
+    linhas.get('4')!.criada_por = '99';
+    await chamada('restaurar', ['4']).expect(403);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+  it('ADM pode excluir definitivamente jornada alheia', async () => {
+    perfil = 'ADMINISTRADOR';
+    linhas.get('4')!.criada_por = '99';
+    await chamada('excluir', ['4']).expect(200);
+    expect(manager.delete).toHaveBeenCalledTimes(2);
+  });
+  it.each(['OPERACIONAL', 'RH'])(
+    '%s recebe aviso e não apaga nenhuma jornada de um lote com autoria alheia',
+    async (p) => {
+      perfil = p;
       linhas.get('4')!.criada_por = '99';
-      await chamada(acao, ['4']).expect(403);
+      linhas.get('1')!.excluida_em = agora;
+      const res = await chamada('excluir', ['1', '4']).expect(403);
+      expect(res.body.message).toBe(
+        'Somente quem criou a jornada ou um ADM pode excluí-la definitivamente.',
+      );
       expect(manager.delete).not.toHaveBeenCalled();
       expect(repo.update).not.toHaveBeenCalled();
     },

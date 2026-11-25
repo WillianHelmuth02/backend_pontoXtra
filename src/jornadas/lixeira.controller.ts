@@ -22,15 +22,12 @@ export class LixeiraController {
     @Inject(LixeiraService) private readonly lixeira: LixeiraService,
   ) {}
   @Get()
-  listar(@Req() req: RequestAutenticada) {
-    return this.lixeira.listar(req.usuario);
+  listar() {
+    return this.lixeira.listar();
   }
   @Get(':id')
-  detalhes(
-    @Param('id', JornadaIdPipe) id: string,
-    @Req() req: RequestAutenticada,
-  ) {
-    return this.lixeira.detalhes(id, req.usuario);
+  detalhes(@Param('id', JornadaIdPipe) id: string) {
+    return this.lixeira.detalhes(id);
   }
   @Post('enviar')
   enviar(
