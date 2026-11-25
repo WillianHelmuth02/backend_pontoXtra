@@ -43,13 +43,17 @@ export class NotificacoesService {
       (query.antes !== undefined && !idValido(query.antes))
     )
       throw new BadRequestException('Cursor inválido.');
-    const filtro = `FROM notificacoes n JOIN jornadas j ON j.id=n.jornada_id WHERE n.usuario_id=? AND j.excluida_em IS NULL`;
+    const jornadas = 'FROM notificacoes n JOIN jornadas j ON j.id=n.jornada_id';
+    const filtro = 'WHERE n.usuario_id=? AND j.excluida_em IS NULL';
     const itens: { id: string }[] = await this.banco.query(
-      `SELECT n.id,n.jornada_id,n.tipo,n.titulo,n.mensagem,n.lida_em,n.criada_em ${filtro} ${query.antes ? 'AND n.id < ?' : ''} ORDER BY n.id DESC LIMIT 51`,
+      `SELECT n.id,n.jornada_id,n.tipo,n.titulo,n.mensagem,n.lida_em,n.criada_em,p.nome AS prestador_nome,
+              DATE_FORMAT(j.data_jornada, '%Y-%m-%d') AS data_jornada
+       ${jornadas} LEFT JOIN prestadores p ON p.id=j.prestador_id
+       ${filtro} ${query.antes ? 'AND n.id < ?' : ''} ORDER BY n.id DESC LIMIT 51`,
       query.antes ? [usuarioId, query.antes] : [usuarioId],
     );
     const contagem: { total: string }[] = await this.banco.query(
-      `SELECT COUNT(*) AS total ${filtro} AND n.lida_em IS NULL`,
+      `SELECT COUNT(*) AS total ${jornadas} ${filtro} AND n.lida_em IS NULL`,
       [usuarioId],
     );
     return {

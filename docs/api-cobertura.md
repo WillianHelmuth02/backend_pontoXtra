@@ -59,7 +59,7 @@ Inventário de método e caminho nos controllers. Variantes de filtro pertencem 
 | GET /relatorios/distribuicoes | ADM, volume por setor e mês | /relatorios |
 | GET /relatorios/minhas | Três perfis, jornadas do criador | /relatorios |
 | GET /relatorios/pendencias-rh | RH, contagens para a fila de trabalho | /session |
-| GET /notificacoes | Próprio destinatário | /notificacoes e contador |
+| GET /notificacoes | Próprio destinatário; cada aviso inclui nome do prestador e data da jornada | /notificacoes e contador |
 | PATCH /notificacoes/:id/lida | Próprio destinatário | /notificacoes |
 | POST /notificacoes/dispositivo | Próprio usuário, token de instalação | Suporte push nativo |
 | DELETE /notificacoes/dispositivo | Próprio usuário | Logout/suporte push |

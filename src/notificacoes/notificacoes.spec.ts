@@ -133,15 +133,24 @@ describe('Notificações HTTP autenticadas e propriedade', () => {
     await http().get('/notificacoes').expect(401);
     expect(query).not.toHaveBeenCalled();
   });
-  it('lista apenas destinatário autenticado e omite lixeira', async () => {
+  it('lista avisos do destinatário com prestador e data da jornada, sem itens da lixeira', async () => {
+    const aviso = {
+      id: '12',
+      jornada_id: '45',
+      prestador_nome: 'Ana Lima',
+      data_jornada: '2026-11-24',
+    };
     query
-      .mockResolvedValueOnce([{ id: '12' }])
+      .mockResolvedValueOnce([aviso])
       .mockResolvedValueOnce([{ total: '1' }]);
     const res = await http()
       .get('/notificacoes')
       .auth(token, { type: 'bearer' })
       .expect(200);
     expect(res.body.nao_lidas).toBe(1);
+    expect(res.body.itens).toEqual([aviso]);
+    expect(query.mock.calls[0][0]).toContain('p.nome AS prestador_nome');
+    expect(query.mock.calls[0][0]).toContain("DATE_FORMAT(j.data_jornada, '%Y-%m-%d') AS data_jornada");
     expect(query).toHaveBeenNthCalledWith(
       1,
       expect.stringContaining('j.excluida_em IS NULL'),
